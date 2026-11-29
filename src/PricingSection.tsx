@@ -345,7 +345,7 @@ export default function PricingSection({
                     <span className="block !font-sans text-[10px] !font-normal tracking-[0.2em] text-white/75 uppercase">
                       {t(plan.eyebrow)}
                       {plan.serviceId !== null && (
-                        <span className="pricing-service-window ml-1.5 whitespace-nowrap tracking-normal text-white/65">(09:00–18:00)</span>
+                        <span className="pricing-service-window ml-1.5 whitespace-nowrap tracking-normal text-white/65">{t('(9 AM – 6 PM)')}</span>
                       )}
                     </span>
                     {plan.serviceId !== null ? (

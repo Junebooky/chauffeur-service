@@ -56,6 +56,7 @@ export const ko: Readonly<Record<string, string>> = {
   "Private Sightseeing": "프라이빗 관광",
   "K-Beauty & Wellness": "K-뷰티 및 웰니스",
   "Corporate Roadshows": "기업 순회 의전",
+  "(9 AM – 6 PM)": "(오전 9시 – 오후 6시)",
   "SERVICE · 3 HOURS": "이용 시간 · 3시간",
   "SERVICE · 9 HOURS": "이용 시간 · 9시간",
   "BESPOKE ITINERARY": "맞춤 운행 일정",
