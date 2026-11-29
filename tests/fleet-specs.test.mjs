@@ -61,3 +61,17 @@ test('the exact Fleet Border Beam is reused on both the dock and Specs card', ()
   assert.match(fleet, /<DisplayHeading as="h3"/)
   assert.match(css, /\.fleet-specs-cta-row \.booking-cta-pill/)
 })
+
+
+test('Fleet Seating and Booking use the same guest capacity, excluding the chauffeur', () => {
+  const catalog = JSON.parse(read('src/catalog.json'))
+  const expected = {g90:3,carnival_limousine:5,staria:8,sprinter_319:8}
+  for (const [id, capacity] of Object.entries(expected)) {
+    assert.equal(catalog.vehicles.find(vehicle => vehicle.id === id).passengers, capacity)
+    assert.match(read('src/i18n/ko.ts'), new RegExp('"Up to '+capacity+' Guests": "최대 '+capacity+'명"'))
+  }
+  assert.match(fleet, /catalog\.vehicles\.find\(\(vehicle\) => vehicle\.id === activeVehicle\.catalogId\)!\.passengers/)
+  assert.ok(fleet.includes('value: `Up to ${activeGuestCapacity} Guests`'))
+  assert.ok(read('src/VehicleCarousel.tsx').includes('t(`Up to ${current.passengers} Guests`)'))
+  assert.doesNotMatch(fleet, /passengers: '/)
+})

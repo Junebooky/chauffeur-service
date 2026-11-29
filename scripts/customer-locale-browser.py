@@ -44,6 +44,28 @@ def switch_locale(page):
         page.locator('.mobile-menu-toggle').click()
         page.locator('.mobile-language-switch').click()
 
+def check_pricing_window(page, width, locale):
+    nav = page.locator('.desktop-nav button').nth(1)
+    if nav.is_visible():
+        nav.click()
+    else:
+        page.locator('.mobile-menu-toggle').click()
+        page.locator('#mobile-nav button').nth(2).click()
+    cards = page.locator('#services .pricing-carousel-track article')
+    for index, duration in enumerate([3,9]):
+        card = cards.nth(index)
+        window = card.locator('.pricing-service-window')
+        if width >= 1024:
+            card.hover()
+        else:
+            page.locator('.pricing-carousel-marker').nth(index).click()
+        expect(window).to_be_visible()
+        expect(window).to_have_text('(09:00–18:00)')
+        expect(window.locator('..')).to_contain_text(f'{duration}시간' if locale == 'ko' else f'{duration} HOURS')
+        assert window.evaluate("el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 2"), 'Service time label overflow'
+    expect(cards.nth(2).locator('.pricing-service-window')).to_have_count(0)
+    page.screenshot(path=str(OUT/f'{width}-{locale}-pricing-window.png'))
+
 def open_booking(page):
     nav = page.locator('.desktop-nav button').nth(2)
     if nav.is_visible():
@@ -80,6 +102,7 @@ try:
             page.goto(BASE+'/ko/', wait_until='domcontentloaded')
             expect(page.locator('html')).to_have_attribute('lang','ko')
             expect(page.locator('.hero-book-link')).to_contain_text('예약하기')
+            check_pricing_window(page, width, 'ko')
             page.reload(wait_until='domcontentloaded')
             expect(page.locator('html')).to_have_attribute('lang','ko')
             page.goto(BASE+'/', wait_until='domcontentloaded')
@@ -98,6 +121,7 @@ try:
             expect(page.locator('.hero-heading h1')).to_contain_text('Chauffeur Service')
             expect(page.locator('.hero-book-link')).to_contain_text('Book Now')
             page.screenshot(path=str(OUT/f'{width}-en-hero.png'))
+            check_pricing_window(page, width, 'en')
             open_booking(page)
             pickup = page.locator('input[name="pickup"]')
             expect(pickup).to_be_visible()

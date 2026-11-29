@@ -1,3 +1,4 @@
+import catalog from './catalog.json'
 import { useLocale } from './i18n/provider'
 import { useState, useEffect, useRef } from 'react'
 import {
@@ -47,7 +48,6 @@ interface VehicleInfo {
   /** Supply the verified year of the actual vehicle when known. */
   modelYear?: string
   specs: {
-    passengers: string
     luggage: string
     powertrain: string
     amenities: string
@@ -70,7 +70,6 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'A refined experience for distinguished guests. Supreme ride refinement and whisper-quiet poise designed for executive diplomacy and airport arrivals.',
     specs: {
-      passengers: 'Up to 3 Guests',
       luggage: '3 Large Suitcases + 2 Carry-ons',
       powertrain: '3.5L V6 Twin-Turbo AWD',
       amenities: 'Chilled Mineral Water · High-Speed Wi-Fi · Soft-Close Doors',
@@ -113,7 +112,6 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'Raised roof architecture delivers exceptional headroom, privacy curtains, and serene traveling comfort for delegations and families.',
     specs: {
-      passengers: '6 Passengers',
       luggage: '4–5 Large Check-in Bags',
       powertrain: '1.6L Turbo Hybrid System',
       amenities: '21.5" Smart Display · Air Purifier · Privacy Blinds',
@@ -156,7 +154,6 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'Expansive panoramic cabin space and supreme accessibility. Outstanding comfort, generous luggage volume, and smooth hybrid poise.',
     specs: {
-      passengers: '9 Passengers',
       luggage: '8+ Large Suitcases',
       powertrain: '1.6L Turbo Hybrid System',
       amenities: 'Dual Panoramic Sunroof · Smart Power Doors · Wi-Fi',
@@ -199,7 +196,6 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'Full stand-up cabin height with custom leather captain chairs and extended legroom. Built for prestigious delegations and roadshows.',
     specs: {
-      passengers: '9 Passengers (Coach Layout)',
       luggage: '12+ Large Suitcases',
       powertrain: '3.0L V6 Turbo Diesel',
       amenities: '1.9m Standing Room · Conference Table · 220V Outlets',
@@ -319,6 +315,7 @@ export default function FleetSection({ goTo, onSelectVehicle }: FleetSectionProp
 
   const activeVehicle =
     FLEET_DATA.find((v) => v.id === selectedId) || FLEET_DATA[0]
+  const activeGuestCapacity = catalog.vehicles.find((vehicle) => vehicle.id === activeVehicle.catalogId)!.passengers
   const activeVehicleFullName = [activeVehicle.name, activeVehicle.subName].filter(Boolean).join(' ')
 
   const handleCardClick = (id: VehicleInfo['id']) => {
@@ -578,7 +575,7 @@ export default function FleetSection({ goTo, onSelectVehicle }: FleetSectionProp
                     <dl className="fleet-specs-facts">
                       {[
                         { label: 'MODEL YEAR', value: activeVehicle.modelYear ?? 'To be confirmed' },
-                        { label: 'SEATING', value: activeVehicle.specs.passengers },
+                        { label: 'SEATING', value: `Up to ${activeGuestCapacity} Guests` },
                         { label: 'LUGGAGE', value: activeVehicle.specs.luggage },
                       ].map((fact) => (
                         <div className="fleet-specs-row" key={t(fact.label)}>

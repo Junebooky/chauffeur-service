@@ -38,6 +38,8 @@ export const ko: Readonly<Record<string, string>> = {
   "LUGGAGE": "수하물",
   "To be confirmed": "배정 시 안내",
   "Up to 3 Guests": "최대 3명",
+  "Up to 5 Guests": "최대 5명",
+  "Up to 8 Guests": "최대 8명",
   "3 Large Suitcases + 2 Carry-ons": "대형 3개 + 기내용 2개",
   "6 Passengers": "6명",
   "4–5 Large Check-in Bags": "대형 4~5개",

@@ -53,7 +53,7 @@
       "id": "staria",
       "name": "Staria Limousine",
       "model": "Executive Lounge Cabin · 9 Seats · Hybrid",
-      "passengers": 9,
+      "passengers": 8,
       "surcharge": 0,
       "image": "/media/fleet/vehicles/staria/exterior.png",
       "quoteRequired": false
@@ -62,7 +62,7 @@
       "id": "carnival_limousine",
       "name": "Carnival Hi-Limousine",
       "model": "Luxury High-Roof Limousine · 6 Seats · Hybrid",
-      "passengers": 6,
+      "passengers": 5,
       "surcharge": 0,
       "image": "/media/fleet/vehicles/carnival/exterior.png",
       "quoteRequired": false
@@ -80,7 +80,7 @@
       "id": "sprinter_319",
       "name": "Mercedes-Benz Sprinter",
       "model": "VIP Protocol High-Roof Van · 9 Seats",
-      "passengers": 9,
+      "passengers": 8,
       "surcharge": 100000,
       "image": "/media/fleet/vehicles/sprinter/exterior.png",
       "quoteRequired": false

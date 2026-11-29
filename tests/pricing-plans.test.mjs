@@ -84,3 +84,12 @@ test('custom quote email opens an empty draft with the recipient only', () => {
   assert.doesNotMatch(contact, /Custom itinerary inquiry|I would like to ask about a custom journey/)
   assert.match(contact, /export function composeEmail\(subject: string, body = ''\)/)
 })
+
+
+test('the existing rate drawer shows the operating window beside the service duration only for fixed services', () => {
+  assert.equal(service('airport').duration, 3)
+  assert.equal(service('day').duration, 9)
+  assert.match(pricing, /\{t\(plan\.eyebrow\)\}\s*\{plan\.serviceId !== null && \(\s*<span className="pricing-service-window[^"]*whitespace-nowrap[^"]*">\(09:00–18:00\)<\/span>/)
+  assert.match(pricing, /group-hover:translate-y-0/)
+  assert.match(pricing, /\[@media\(hover:none\)\]:opacity-100/)
+})

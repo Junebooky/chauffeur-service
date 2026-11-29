@@ -222,7 +222,7 @@ export default function VehicleCarousel({
 
       <div className="fleet-selected-meta">
         <span>
-          <Users size={12} /> {locale === 'ko' ? `${current.passengers}명` : `${current.passengers} guests`}
+          <Users size={12} /> {t(`Up to ${current.passengers} Guests`)}
         </span>
         <span
           className={availability[value] === false ? 'fleet-unavailable' : ''}
