@@ -282,16 +282,16 @@ test('mixed daily services calculate independent rates and availability windows'
       service: 'airport',
       journeys: [
         { date: '2026-11-10', time: '10:00', service: 'airport', vehicle: 'staria' },
-        { date: '2026-11-11', time: '10:00', service: 'day', vehicle: 'staria' },
+        { date: '2026-11-11', time: '09:00', service: 'day', vehicle: 'staria' },
       ],
     }
     const response = await post(body)
     assert.equal(response.status, 201, JSON.stringify(response.data))
-    assert.equal(response.data.total, 630000)
+    assert.equal(response.data.total, 650000)
     assert.deepEqual(
       response.data.journeys.map((day) => [day.service, day.duration, day.total]),
       [
-        ['Pick-up Service', 3, 200000],
+        ['Pick-up Service', 3, 220000],
         ['Schedule Service', 9, 430000],
       ],
     )
@@ -738,4 +738,24 @@ test('offline popular places localize search, selection and trusted reservation 
     assert.equal(result.status,201)
     assert.match(result.data.journeys[0].pickup,/제2터미널대로 446/)
     assert.equal(result.data.journeys[0].pickupPlace?.latitude ?? selected.latitude,37.4686)
+  }))
+
+
+test('regional prices are recalculated from verified routes and off-window requests need a quote', () =>
+  withServer(async ({ post }) => {
+    const airport = { ...valid, service: 'airport', vehicle: 'g90', options: [], total: 1 }
+    const icn = await post(airport)
+    assert.equal(icn.status, 201)
+    assert.equal(icn.data.total, 400000)
+    const gimpo = await post({ ...airport, pickupPlace: { id: 'curated:gimpo' } })
+    assert.equal(gimpo.status, 201)
+    assert.equal(gimpo.data.total, 350000)
+    const late = await post({ ...airport, time: '16:00' })
+    assert.equal(late.status, 201)
+    assert.equal(late.data.quoteRequired, true)
+    assert.equal(late.data.total, null)
+    assert.equal(late.data.journeys[0].total, null)
+    const day = await post({ ...airport, service: 'day', time: '09:00' })
+    assert.equal(day.status, 201)
+    assert.equal(day.data.total, 800000)
   }))

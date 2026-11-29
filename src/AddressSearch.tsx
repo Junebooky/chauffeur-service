@@ -12,6 +12,7 @@ export type Place = {
   longitude: number
   source: string
   selectionToken?: string
+  administrativeArea?: string
   displayAddress?: string
   isStation?: boolean
 }

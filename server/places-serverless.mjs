@@ -109,6 +109,7 @@ function signSelection(place,sessionToken,now=Date.now()) {
   const payload={
     id:place.id,name:place.name,address:place.address,
     latitude:place.latitude,longitude:place.longitude,
+    administrativeArea:place.administrativeArea,
     expiresAt:now+60*60*1000,sessionToken
   }
   const packed=Buffer.from(JSON.stringify(payload)).toString('base64url')
@@ -130,13 +131,13 @@ function verifySelection(place) {
   try {payload=JSON.parse(Buffer.from(pieces[0],'base64url').toString('utf8'))}catch{return null}
   if(!payload || !Number.isFinite(payload.expiresAt) || payload.expiresAt<Date.now() ||
     payload.expiresAt>Date.now()+3600000+60000) return null
-  const keys=['id','name','address','latitude','longitude']
+  const keys=['id','name','address','latitude','longitude','administrativeArea']
   if(keys.some(key=>payload[key]!==place[key]))return null
   if(typeof payload.id!=='string' || typeof payload.name!=='string' || typeof payload.address!=='string' ||
     !Number.isFinite(payload.latitude) || !Number.isFinite(payload.longitude))return null
-  const {id,name,address,latitude,longitude}=payload
+  const {id,name,address,latitude,longitude,administrativeArea}=payload
   const isStation=isStationPrediction({name})
-  return {id,name,address,latitude,longitude,source:'google',accuracy:'building',
+  return {id,name,address,latitude,longitude,administrativeArea,source:'google',accuracy:'building',
     isStation,displayAddress:stationDisplayAddress(address,isStation),selectionToken:token}
 }
 export async function resolvePlace(body) {
@@ -161,6 +162,7 @@ export async function resolvePlace(body) {
     const isStation=isStationPrediction({name})
     const place={
       id:data.id,name,address:data.formattedAddress,
+      administrativeArea:data.addressComponents?.find(c=>c.types?.includes('administrative_area_level_1'))?.longText,
       latitude:data.location.latitude,longitude:data.location.longitude,
       source:'google',accuracy:'building',isStation,
       displayAddress:stationDisplayAddress(data.formattedAddress,isStation)

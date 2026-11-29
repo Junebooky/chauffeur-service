@@ -30,24 +30,14 @@ test('Pricing Plans presents only the three requested services with their existi
   assert.match(pricing, /max-w-\[1380px\]/)
 })
 
-test('two visible vehicle-tier prices come directly from the reservation catalog', () => {
-  assert.equal(vehicle('carnival_limousine').surcharge, vehicle('staria').surcharge)
-  assert.equal(vehicle('g90').surcharge, vehicle('sprinter_319').surcharge)
+test('both vehicle groups show both regional rates from the shared engine', () => {
   assert.match(pricing, /Carnival · Staria/)
   assert.match(pricing, /Genesis G90 · Mercedes-Benz Sprinter/)
   assert.match(pricing, /PRICE_TIERS\.map/)
-  assert.match(pricing, /service\.price \+ vehicle\.surcharge/)
+  assert.match(pricing, /SERVICE_REGIONS\[plan.serviceId!\]\.map/)
+  assert.match(pricing, /regionalRate\(plan.serviceId, region, tier.representativeVehicleId\)/)
   assert.match(pricing, /KRW · TAX excluded/)
-  for (const id of ['airport', 'day']) {
-    const basic = service(id).price + vehicle('staria').surcharge
-    const premium = service(id).price + vehicle('sprinter_319').surcharge
-    assert.equal(
-      basic,
-      service(id).price + vehicle('carnival_limousine').surcharge,
-    )
-    assert.equal(premium, service(id).price + vehicle('g90').surcharge)
-    assert.ok(premium > basic)
-  }
+  assert.doesNotMatch(pricing, /service\.price \+ vehicle\.surcharge/)
 })
 
 test('fixed-rate pricing cards navigate to Booking while Custom opens email inquiry', () => {

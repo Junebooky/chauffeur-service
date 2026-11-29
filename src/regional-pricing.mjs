@@ -42,7 +42,7 @@ export function areaOf(place) {
   const province = place.administrativeArea || (/[가-힣]/.test(korean) ? korean : fields.filter(x => !/^(?:south korea|republic of korea|korea|\d{5})$/i.test(x)).at(-1))
   const normalized = String(province || '').toLowerCase().replace(/\s+/g,' ').replace(/\s+\d{5}$/,'').trim()
   if (/^(?:서울(?:특별시)?|인천(?:광역시)?|경기(?:도)?|seoul(?:-si)?|incheon(?:-si)?|gyeonggi(?:-do| province)?)$/.test(normalized)) return 'metro'
-  if (/^(?:부산(?:광역시)?|대구(?:광역시)?|대전(?:광역시)?|광주(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|강원(?:도|특별자치도)?|충청[남북]도|전라[남북]도|전북(?:특별자치도)?|경상[남북]도|제주(?:도|특별자치도)?|busan|daegu|daejeon|gwangju|ulsan|sejong|gangwon(?:-do| state| province)?|(?:north|south) (?:chungcheong|jeolla|gyeongsang)(?: province)?|chungcheong(?:nam|buk)-do|jeolla(?:nam|buk)-do|gyeongsang(?:nam|buk)-do|jeju(?:-do| province)?)$/.test(normalized)) return 'outside'
+  if (/^(?:부산(?:광역시)?|대구(?:광역시)?|대전(?:광역시)?|광주(?:광역시)?|울산(?:광역시)?|세종(?:특별자치시)?|강원(?:도|특별자치도)?|충청[남북]도|전라[남북]도|전북(?:특별자치도)?|경상[남북]도|제주(?:도|특별자치도)?|busan|daegu|daejeon|gwangju|ulsan|sejong|gangwon(?:-do| state| province| special self-governing province)?|(?:north|south) (?:chungcheong|jeolla|gyeongsang)(?: province)?|chungcheong(?:nam|buk)-do|jeolla(?:nam|buk)-do|gyeongsang(?:nam|buk)-do|jeju(?:-do| province| special self-governing province)?|jeonbuk(?:-do| state| special self-governing province)?)$/.test(normalized)) return 'outside'
   return null
 }
 export function routeRegion({service,pickupPlace,destinationPlace,stops=[]}) {

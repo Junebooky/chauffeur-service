@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { REGIONAL_RATES, regionalRate, routeRegion, journeyRate, withinOperatingWindow } from '../src/regional-pricing.mjs'
+import { REGIONAL_RATES, regionalRate, routeRegion, journeyRate, withinOperatingWindow, bookingRate, areaOf } from '../src/regional-pricing.mjs'
 const seoul = {id:'hotel',address:'Jongno-gu, Seoul, South Korea'}
 const gyeonggi = {address:'대한민국 경기도 수원시'}
 const gangwon = {address:'대한민국 강원특별자치도 춘천시'}
@@ -32,4 +32,12 @@ test('airport transfers work both ways and ambiguous routes require quotes',()=>
   assert.equal(journeyRate({...airport,pickupPlace:seoul}).total,null)
   assert.equal(withinOperatingWindow('15:01',3),false)
   assert.equal(withinOperatingWindow('09:00',9),true)
+})
+
+test('trusted region metadata handles formatted address variation and never uses hotel names',()=>{
+  assert.equal(areaOf({address:'unknown',administrativeArea:'경기도'}),'metro')
+  assert.equal(areaOf({address:'unknown',administrativeArea:'Gangwon State'}),'outside')
+  assert.equal(areaOf({address:'unknown',name:'Seoul Hotel'}),null)
+  assert.equal(bookingRate({...day,vehicle:'sprinter_519'}).quoteRequired,true)
+  assert.equal(bookingRate({...day,service:'hourly'}).total,380000)
 })

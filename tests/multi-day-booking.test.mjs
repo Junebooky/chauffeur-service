@@ -12,7 +12,7 @@ const catalog = JSON.parse(readFileSync(join(root, 'src/catalog.json'), 'utf8'))
 
 const original = {
   date: '2026-11-10',
-  time: '10:00',
+  time: '09:00',
   service: 'day',
   vehicle: 'staria',
   pickup: 'Incheon Airport Terminal 2',
@@ -25,10 +25,10 @@ const original = {
   phone: '+82 10 1234 5678',
   consent: true,
   journeys: [
-    { date: '2026-11-10', time: '10:00', vehicle: 'staria' },
+    { date: '2026-11-10', time: '09:00', vehicle: 'staria' },
     {
       date: '2026-11-11',
-      time: '14:00',
+      time: '09:00',
       vehicle: 'g90',
       pickup: 'Grand Hyatt Seoul',
       destination: 'COEX Convention Center',
@@ -123,7 +123,7 @@ test('server preserves independent daily pick-up, destination and vehicle in res
     const key = randomUUID()
     const first = await post(original, key)
     assert.equal(first.status, 201)
-    assert.equal(first.data.total, 960000)
+    assert.equal(first.data.total, 1230000)
     assert.equal(first.data.journeys.length, 2)
     assert.match(first.data.journeys[0].pickup, /Je2terminal-daero/)
     assert.match(first.data.journeys[0].destination, /Saemunan-ro/)

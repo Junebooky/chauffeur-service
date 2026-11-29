@@ -226,6 +226,7 @@ export function createPlaces({
         id: data.id,
         name,
         address: data.formattedAddress,
+        administrativeArea: data.addressComponents?.find(c => c.types?.includes('administrative_area_level_1'))?.longText,
         displayAddress: stationDisplayAddress(data.formattedAddress, isStation),
         isStation,
         latitude: data.location.latitude,

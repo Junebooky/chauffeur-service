@@ -313,7 +313,7 @@ export default function Booking({
   const [dates, setDates] = useState<string[]>(() => [tomorrow()])
   const [timesByDate, setTimesByDate] = useState<Record<string, string>>({})
   const [servicesByDate, setServicesByDate] = useState<Record<string, string>>({})
-  const [defaultTime, setDefaultTime] = useState('10:00')
+  const [defaultTime, setDefaultTime] = useState('09:00')
   const [vehiclesByDate, setVehiclesByDate] = useState<Record<string, string>>({})
   const [vehicleMode, setVehicleMode] = useState<'same' | 'daily'>('same')
   const [routesByDate, setRoutesByDate] = useState<Record<string, DayRoute>>({})
@@ -1651,6 +1651,7 @@ export default function Booking({
                                   const car = catalog.vehicles.find((item) => item.id === selected)!
                                   const selectedService = catalog.services.find((item) => item.id === getService(d))
                                   const isActive = currentActiveDate === d
+                                  const dayRegion = rateForDate(d)?.region
                                   return (
                                     <button key={d} type="button"
                                       className={`daily-journey-card w-full text-left ${isActive ? 'active-day-card' : ''}`}
@@ -1666,7 +1667,7 @@ export default function Booking({
                                       <span className="card-footer"><span className="active-hint">
                                         <span className={`service-tone service-tone-${getService(d)}`}>
                                           {selectedService?.name ?? 'Service'}
-                                        </span>{rateForDate(d)?.region && <> · {t(REGION_LABELS[rateForDate(d)!.region!])}</>} · {getTime(d)} · {car.name}
+                                        </span>{dayRegion && <> · {t(REGION_LABELS[dayRegion])}</>} · {getTime(d)} · {car.name}
                                         <small>{getRoute(d).pickup || t('Pick-up')} → {getRoute(d).destination || t('Destination')}</small>
                                       </span></span>
                                     </button>
@@ -1900,7 +1901,7 @@ export default function Booking({
                         onChange={changeVehicle}
                         availability={{}}
                         priceForVehicle={vehiclePrice}
-                        priceContext={multiDay && vehicleMode === 'same' ? t('Base rate · all days') : t('Base rate · per day')}
+                        priceContext={multiDay && dates.length > 1 && vehicleMode === 'same' ? t('Base rate · all days') : t('Base rate · per day')}
                         ariaLabel={multiDay && vehicleMode === 'daily'
                           ? `Choose a vehicle for Day ${dates.indexOf(currentActiveDate) + 1}, ${displayDate(currentActiveDate)}`
                           : 'Interactive vehicle selection'}
