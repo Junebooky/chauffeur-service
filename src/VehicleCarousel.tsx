@@ -21,7 +21,7 @@ export default function VehicleCarousel({
   availability: Record<string, boolean>
   ariaLabel?: string
 }) {
-  const { locale, t } = useLocale()
+  const { t } = useLocale()
   const active = Math.max(0, visibleVehicles.findIndex((v) => v.id === value))
   const current = visibleVehicles[active] || visibleVehicles[0]
   const touch = useRef({ x: 0, y: 0 })
