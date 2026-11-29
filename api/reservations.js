@@ -1,4 +1,5 @@
 import catalog from '../src/catalog.json' with { type: 'json' }
+import { bookingRate } from '../src/regional-pricing.mjs'
 import { createHash } from 'node:crypto'
 import { validatePlaceSelection } from '../server/places-serverless.mjs'
 import { requestableDays } from '../server/requestable-availability.mjs'
@@ -77,15 +78,16 @@ export default async function handler(req, res) {
         throw new ApiError(400,'Please select valid route stops.')
       const flight=onlyString(d.flight === undefined ? body.flight : d.flight, 31)
       if (flight.length>30) throw new ApiError(400,'Please enter a valid flight number.')
-      const amount=service.price+vehicle.surcharge+extras
-      total+=amount
-      quoteRequired=quoteRequired || Boolean(vehicle.quoteRequired)
+      const verifiedStops=stops.map(stop=>{const place=safePlace(stop.place,body.preferredLocale);return {location:place.address,place}})
+      const rate=bookingRate({service:service.id,vehicle:vehicle.id,time:times[i],pickupPlace,destinationPlace,stops:verifiedStops},extras)
+      total+=rate.total ?? 0
+      quoteRequired=quoteRequired || rate.quoteRequired
       return {
         position:i+1,date:dates[i],time:times[i],service:service.id,vehicle:vehicle.id,
         pickup:pickupPlace.address,destination:destinationPlace.address,
         pickup_place:pickupPlace,destination_place:destinationPlace,
         pickup_at:new Date(startsAt).toISOString(),end_at:new Date(endsAt).toISOString(),
-        stops:stops.map(stop=>{const place=safePlace(stop.place,body.preferredLocale);return {location:place.address,place}}),flight,total:vehicle.quoteRequired?null:amount
+        stops:verifiedStops,flight,total:rate.total
       }
     })
     const details={

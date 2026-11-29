@@ -60,7 +60,7 @@ def check_pricing_window(page, width, locale):
         else:
             page.locator('.pricing-carousel-marker').nth(index).click()
         expect(window).to_be_visible()
-        expect(window).to_have_text('(09:00–18:00)')
+        expect(window).to_have_text('(오전 9시 – 오후 6시)' if locale == 'ko' else '(9 AM – 6 PM)')
         expect(window.locator('..')).to_contain_text(f'{duration}시간' if locale == 'ko' else f'{duration} HOURS')
         assert window.evaluate("el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 2"), 'Service time label overflow'
     expect(cards.nth(2).locator('.pricing-service-window')).to_have_count(0)

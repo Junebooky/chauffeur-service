@@ -25,6 +25,7 @@ import {
   X,
 } from 'lucide-react'
 import catalog from './catalog.json'
+import { bookingRate, REGION_LABELS } from './regional-pricing.mjs'
 import AddressSearch from './AddressSearch'
 import type { Place } from './AddressSearch'
 import GlassSelect from './GlassSelect'
@@ -507,33 +508,37 @@ export default function Booking({
     .filter((o) => options.includes(o.id))
     .reduce((sum, o) => sum + o.price, 0)
 
-  const quoteRequired = journeys.some(
-    (day) => catalog.vehicles.find((v) => v.id === day.vehicle)!.quoteRequired,
-  )
-
-  const vehicleSurcharges = journeys.reduce(
-    (sum, day) =>
-      sum + catalog.vehicles.find((v) => v.id === day.vehicle)!.surcharge,
-    0,
-  )
+  const pricedDays = journeys.map(day => ({
+    day,
+    rate: bookingRate(day, extras),
+    standard: bookingRate({ ...day, vehicle: 'staria' }),
+  }))
+  const quoteRequired = pricedDays.some(({ rate }) => rate.quoteRequired)
+  const rateForDate = (date: string) => pricedDays.find(({ day }) => day.date === date)?.rate
+  const priceText = (amount: number | null | undefined) => amount == null ? t('Quote on request') : money(amount)
+  const vehiclePrice = (vehicleId: string) => {
+    const selectedDays = multiDay && vehicleMode === 'daily'
+      ? journeys.filter(day => day.date === currentActiveDate)
+      : journeys
+    const amounts = selectedDays.map(day => bookingRate({ ...day, vehicle: vehicleId }).base)
+    return amounts.length && amounts.every(amount => amount !== null)
+      ? amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
+      : null
+  }
+  const vehicleSurcharges = pricedDays.reduce((sum, { rate, standard }) =>
+    sum + (rate.base !== null && standard.base !== null ? rate.base - standard.base : 0), 0)
   const upgradedVehicleCounts = new Map<string, number>()
-  for (const day of journeys) {
-    const v = catalog.vehicles.find((item) => item.id === day.vehicle)
-    if (v && v.surcharge > 0) {
+  for (const { day, rate, standard } of pricedDays) {
+    const v = catalog.vehicles.find(item => item.id === day.vehicle)
+    if (v && rate.base !== null && standard.base !== null && rate.base > standard.base) {
       upgradedVehicleCounts.set(v.name, (upgradedVehicleCounts.get(v.name) ?? 0) + 1)
     }
   }
   const upgradedVehicleSummary = Array.from(upgradedVehicleCounts.entries())
     .map(([label, count]) => (count > 1 ? `${label} × ${count}` : label))
     .join(', ')
-
-  const serviceBaseTotal = journeys.reduce((sum, day) =>
-    sum + (catalog.services.find((item) => item.id === day.service)?.price ?? 0), 0)
-  const total = journeys.reduce((sum, day) => {
-    const v = catalog.vehicles.find((veh) => veh.id === day.vehicle)
-    const selectedService = catalog.services.find((item) => item.id === day.service)
-    return sum + (selectedService?.price ?? 0) + (v?.surcharge || 0) + extras
-  }, 0)
+  const serviceBaseTotal = pricedDays.reduce((sum, { standard }) => sum + (standard.base ?? 0), 0)
+  const total = pricedDays.reduce((sum, { rate }) => sum + (rate.total ?? 0), 0)
   const mixedServices = new Set(journeys.map((day) => day.service)).size > 1
   const summaryService = catalog.services.find((item) => item.id === journeys[0]?.service) ?? currentService
 
@@ -1656,12 +1661,12 @@ export default function Booking({
                                           <span className="badge">Day {String(index + 1).padStart(2, '0')}</span>
                                           <strong title={displayDate(d)}>{compactDate(d)}</strong>
                                         </span>
-                                        <span className="day-price"><strong>{money((selectedService?.price ?? 0) + car.surcharge + extras)}</strong></span>
+                                        <span className="day-price"><strong>{priceText(rateForDate(d)?.total)}</strong></span>
                                       </span>
                                       <span className="card-footer"><span className="active-hint">
                                         <span className={`service-tone service-tone-${getService(d)}`}>
                                           {selectedService?.name ?? 'Service'}
-                                        </span> · {getTime(d)} · {car.name}
+                                        </span>{rateForDate(d)?.region && <> · {t(REGION_LABELS[rateForDate(d)!.region!])}</>} · {getTime(d)} · {car.name}
                                         <small>{getRoute(d).pickup || t('Pick-up')} → {getRoute(d).destination || t('Destination')}</small>
                                       </span></span>
                                     </button>
@@ -1894,6 +1899,8 @@ export default function Booking({
                         value={activeVehicle}
                         onChange={changeVehicle}
                         availability={{}}
+                        priceForVehicle={vehiclePrice}
+                        priceContext={multiDay && vehicleMode === 'same' ? t('Base rate · all days') : t('Base rate · per day')}
                         ariaLabel={multiDay && vehicleMode === 'daily'
                           ? `Choose a vehicle for Day ${dates.indexOf(currentActiveDate) + 1}, ${displayDate(currentActiveDate)}`
                           : 'Interactive vehicle selection'}
@@ -1950,8 +1957,7 @@ export default function Booking({
                               (veh) => veh.id === day.vehicle,
                             )!
                             const selectedService = catalog.services.find((item) => item.id === day.service)
-                            const dayTotal =
-                              (selectedService?.price ?? 0) + v.surcharge + extras
+                            const dayRate = rateForDate(day.date)
                             return (
                               <div key={day.date}>
                                 <span className="booking-vehicle-day-date" title={displayDate(day.date)}>
@@ -1961,7 +1967,7 @@ export default function Booking({
                                   <span title={v.name}>{shortVehicleName(day.vehicle)}</span> ·{' '}
                                   <span className={`service-tone service-tone-${day.service}`}>
                                     {selectedService?.name ?? 'Service'}
-                                  </span> · {v.quoteRequired ? 'Quote' : money(dayTotal)}
+                                  </span> · {priceText(dayRate?.total)}
                                 </span>
                               </div>
                             )
@@ -1980,7 +1986,7 @@ export default function Booking({
                             : money(serviceBaseTotal)}
                         </span>
                       </div>
-                      {vehicleSurcharges > 0 && (
+                      {!quoteRequired && vehicleSurcharges > 0 && (
                         <div>
                           <span>
                             {upgradedVehicleSummary
@@ -2006,7 +2012,7 @@ export default function Booking({
                       <div>
                         <span>{t("Estimated total")}</span>
                         <small className="tax-notice">
-                          {locale === 'ko' ? '부가세 별도 · ~' : 'KRW · Tax excl. · ~'}{moneyUsd(total, usdRate)} USD
+                          {locale === 'ko' ? '부가세 별도' : 'KRW · Tax excl.'}{!quoteRequired && <> · ~{moneyUsd(total, usdRate)} USD</>}
                         </small>
                       </div>
                       <strong className={quoteRequired ? 'quote-on-request' : ''}>

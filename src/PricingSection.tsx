@@ -1,6 +1,7 @@
 import { useLocale } from './i18n/provider'
 import { useEffect, useRef, useState } from 'react'
 import catalog from './catalog.json'
+import { regionalRate, SERVICE_REGIONS, REGION_LABELS } from './regional-pricing.mjs'
 import { money } from './utils'
 import { customQuoteEmail } from './contact'
 import SectionEyebrow from './components/ui/SectionEyebrow'
@@ -15,7 +16,7 @@ type PricingSectionProps = {
 const airportService = catalog.services.find((service) => service.id === 'airport')!
 const scheduleService = catalog.services.find((service) => service.id === 'day')!
 
-/** Vehicle surcharges are defined once in catalog.json and shared with Booking. */
+/** Regional rates are shared with the reservation engine. */
 const PRICE_TIERS = [
   {
     id: 'standard',
@@ -30,13 +31,6 @@ const PRICE_TIERS = [
     representativeVehicleId: 'g90',
   },
 ] as const
-
-function priceForTier(serviceId: 'airport' | 'day', vehicleId: string) {
-  const service = catalog.services.find((item) => item.id === serviceId)
-  const vehicle = catalog.vehicles.find((item) => item.id === vehicleId)
-  if (!service || !vehicle) return null
-  return service.price + vehicle.surcharge
-}
 
 const CUSTOM_SERVICE_EXAMPLES = [
   'Executive Golf',
@@ -340,41 +334,34 @@ export default function PricingSection({
                 </header>
 
                 {/* Hover/focus drawer; on touch devices both rates stay visible. */}
-                <div className="pointer-events-auto relative z-10 mt-auto translate-y-full bg-[linear-gradient(180deg,rgba(5,6,8,0)_0%,rgba(5,6,8,0.87)_25%,rgba(5,6,8,0.97)_100%)] px-6 pt-10 pb-6 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:px-8 sm:pb-7 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+                <div className="pointer-events-auto relative z-10 mt-auto translate-y-full bg-[linear-gradient(180deg,rgba(5,6,8,0)_0%,rgba(5,6,8,0.87)_25%,rgba(5,6,8,0.97)_100%)] px-6 pt-6 pb-4 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:px-8 sm:pb-5 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
                   <div className="border-t border-white/20 pt-4">
-                    <span className="block !font-sans text-[10px] !font-normal tracking-[0.2em] text-white/75 uppercase">
+                    <span className="block whitespace-nowrap !font-sans text-[9px] sm:text-[10px] !font-normal tracking-[0.12em] text-white/75 uppercase">
                       {t(plan.eyebrow)}
                       {plan.serviceId !== null && (
-                        <span className="pricing-service-window ml-1.5 whitespace-nowrap tracking-normal text-white/65">{t('(9 AM – 6 PM)')}</span>
+                        <span className="pricing-service-window ml-1 whitespace-nowrap normal-case tracking-normal text-white/65">{t('(9 AM – 6 PM)')}</span>
                       )}
                     </span>
                     {plan.serviceId !== null ? (
                       <>
-                        <div className="mt-3 flex flex-col gap-3">
-                          {PRICE_TIERS.map((tier) => {
-                            const price = priceForTier(
-                              plan.serviceId,
-                              tier.representativeVehicleId,
-                            )
-                            return (
-                              <div
-                                key={tier.id}
-                                className="flex items-center justify-between gap-3 border-b border-white/15 pb-3 last:border-b-0 last:pb-0"
-                              >
-                                <div className="min-w-0">
-                                  <p className="!m-0 !font-sans text-[clamp(12px,1vw,14px)] !font-light leading-[1.3] text-white">
-                                    {tier.label}
-                                  </p>
-                                  <span className="mt-1 block !font-sans text-[9px] font-normal tracking-[0.13em] text-white/55">
-                                    {tier.category}
-                                  </span>
-                                </div>
-                                <strong className="shrink-0 !font-sans text-[clamp(19px,1.65vw,25px)] !font-extralight tracking-[-0.035em] text-white tabular-nums">
-                                  {price === null ? t('Ask for rate') : money(price)}
-                                </strong>
-                              </div>
-                            )
-                          })}
+                        <div className="mt-2.5 flex flex-col gap-2">
+                          {PRICE_TIERS.map((tier) => (
+                            <div key={tier.id} className="flex flex-col gap-1 border-b border-white/15 pb-2 last:border-b-0 last:pb-0">
+                              <p className="!m-0 !font-sans text-[12px] !font-light leading-tight text-white">{tier.label}</p>
+                              <span className="!font-sans text-[8px] font-normal tracking-[0.13em] text-white/55">{t(tier.category)}</span>
+                              {SERVICE_REGIONS[plan.serviceId!].map((region) => {
+                                const price = regionalRate(plan.serviceId, region, tier.representativeVehicleId)
+                                return (
+                                  <div key={region} className="flex items-baseline justify-between gap-2">
+                                    <span className="min-w-0 !font-sans text-[11px] !font-light leading-tight text-white/75">{t(REGION_LABELS[region])}</span>
+                                    <strong className="shrink-0 !font-sans text-[clamp(14px,1.2vw,18px)] !font-extralight tracking-[-0.025em] text-white tabular-nums">
+                                      {price === null ? t('Ask for rate') : money(price)}
+                                    </strong>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          ))}
                         </div>
                         <p className="!mt-3 !mb-0 !font-sans text-[10.5px] !font-light text-white/70">
                           {t("KRW · TAX excluded")}

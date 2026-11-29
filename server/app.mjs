@@ -7,6 +7,7 @@ import catalog from '../src/catalog.json' with { type: 'json' }
 import { createPlaces } from './places.mjs'
 import { placesHandler } from './places-handler.mjs'
 import { createRatesService } from './rates.mjs'
+import { bookingRate } from '../src/regional-pricing.mjs'
 import { createOperatorNotifier } from './notifications.mjs'
 import { requestableDays } from './requestable-availability.mjs'
 import { hasDatabase } from './chauffeur-supabase.mjs'
@@ -472,10 +473,10 @@ export function createApp({
       const extras = catalog.options
         .filter((o) => b.options.includes(o.id))
         .reduce((sum, o) => sum + o.price, 0)
-      const total = days.reduce(
-        (sum, day) => sum + day.service.price + day.vehicle.surcharge + extras,
-        0,
-      )
+      const pricedDays = days.map((day, index) => bookingRate({
+        service: day.service.id, vehicle: day.vehicle.id, time: day.time, ...dailyRoutes[index],
+      }, extras))
+      const total = pricedDays.reduce((sum, rate) => sum + (rate.total ?? 0), 0)
       const details = Object.fromEntries(
         [
           'date',
@@ -495,11 +496,10 @@ export function createApp({
         vehicle: day.vehicle.id,
         service: day.service.id,
         ...dailyRoutes[index],
-        total: day.vehicle.quoteRequired
-          ? null
-          : day.service.price + day.vehicle.surcharge + extras,
+        total: pricedDays[index].total,
+        pricingRegion: pricedDays[index].region,
       }))
-      details.quoteRequired = days.some((day) => day.vehicle.quoteRequired)
+      details.quoteRequired = pricedDays.some(rate => rate.quoteRequired)
       details.taxIncluded = catalog.taxIncluded
       details.contactMethod = contactMethod
       details.messengerContact = messengerContact

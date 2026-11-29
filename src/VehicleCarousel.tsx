@@ -14,14 +14,23 @@ export default function VehicleCarousel({
   value,
   onChange,
   availability,
+  priceForVehicle,
+  priceContext,
   ariaLabel = 'Interactive vehicle selection',
 }: {
   value: string
   onChange: (value: string) => void
   availability: Record<string, boolean>
+  priceForVehicle?: (vehicleId: string) => number | null
+  priceContext?: string
   ariaLabel?: string
 }) {
   const { t } = useLocale()
+  const displayPrice = (v: typeof catalog.vehicles[number]) => {
+    if (!priceForVehicle) return v.surcharge ? `+${money(v.surcharge)}` : t('Included')
+    const price = priceForVehicle(v.id)
+    return price === null ? t('Quote on request') : money(price)
+  }
   const active = Math.max(0, visibleVehicles.findIndex((v) => v.id === value))
   const current = visibleVehicles[active] || visibleVehicles[0]
   const touch = useRef({ x: 0, y: 0 })
@@ -213,10 +222,10 @@ export default function VehicleCarousel({
       <div className="fleet-selected" aria-live="polite" aria-atomic="true">
         <div>
           <h4>{current.name}</h4>
-          <p>{t(current.model)}</p>
+          <p>{t(current.model)}{priceContext && <> · {priceContext}</>}</p>
         </div>
         <span className="fleet-surcharge">
-          {current.surcharge ? `+${money(current.surcharge)}` : t('Included')}
+          {displayPrice(current)}
         </span>
       </div>
 
@@ -250,7 +259,7 @@ export default function VehicleCarousel({
                 <strong>{v.name}</strong>
                 <small>{t(v.model)}</small>
                 <span>
-                  {v.surcharge ? `+${money(v.surcharge)}` : t('Included')}
+                  {displayPrice(v)}
                 </span>
               </div>
             </button>

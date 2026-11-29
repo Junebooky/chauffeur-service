@@ -1,3 +1,5 @@
+import catalog from './catalog.json' with { type: 'json' }
+
 // Shared rate table for fixed-price services. Values are KRW, tax excluded.
 export const REGIONAL_RATES = Object.freeze({
   gimpo: Object.freeze({ standard: 200000, premium: 350000 }),
@@ -67,3 +69,14 @@ export function journeyRate(journey, extras=0) {
   if (base === null || duration === null || !withinOperatingWindow(journey.time,duration)) return {region,base:null,total:null,quoteRequired:true}
   return {region,base,total:base+extras,quoteRequired:false}
 }
+
+// Legacy hourly requests remain compatible; public fixed services use regional rates.
+export function bookingRate(journey, extras=0) {
+  if (journey.service !== 'hourly') return journeyRate(journey, extras)
+  const service = catalog.services.find(s => s.id === journey.service)
+  const vehicle = catalog.vehicles.find(v => v.id === journey.vehicle)
+  if (!service || !vehicle || vehicle.quoteRequired) return {region:null,base:null,total:null,quoteRequired:true}
+  const base = service.price + vehicle.surcharge
+  return {region:null,base,total:base+extras,quoteRequired:false}
+}
+export const REGION_LABELS = Object.freeze({gimpo:'Gimpo Airport',incheon:'Incheon Airport',metro:'Seoul Metropolitan Area',outside:'Outside Metropolitan Area'})
