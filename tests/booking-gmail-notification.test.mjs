@@ -26,6 +26,7 @@ test('booking receipt uses company inbox and original saved itinerary, claims on
    assert.equal(mail.to,'company@example.invalid')
    assert.equal(mail.replyTo,'guest@example.invalid')
    assert.match(mail.html,/New Reservation Request/i)
+   assert.match(mail.html,/300,000/)
    return async()=>{count++;return {id:'gmail-id'}}
   }
   assert.equal(await sendBookingNotification(id,{prepare}),'sent')

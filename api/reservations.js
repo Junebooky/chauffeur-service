@@ -59,6 +59,7 @@ export default async function handler(req, res) {
     const extras = catalog.options.filter(o=>body.options.includes(o.id)).reduce((n,o)=>n+o.price,0)
     let quoteRequired=false
     let total=0
+    const pricingRegions=[]
     let previousEnd=0
     const days = incoming.map((d,i)=>{
       if (!d || typeof d!=='object' || Array.isArray(d)) throw new ApiError(400,'Invalid journey day.')
@@ -80,6 +81,7 @@ export default async function handler(req, res) {
       if (flight.length>30) throw new ApiError(400,'Please enter a valid flight number.')
       const verifiedStops=stops.map(stop=>{const place=safePlace(stop.place,body.preferredLocale);return {location:place.address,place}})
       const rate=bookingRate({service:service.id,vehicle:vehicle.id,time:times[i],pickupPlace,destinationPlace,stops:verifiedStops},extras)
+      pricingRegions.push(rate.region)
       total+=rate.total ?? 0
       quoteRequired=quoteRequired || rate.quoteRequired
       return {
@@ -96,10 +98,11 @@ export default async function handler(req, res) {
       preferredLocale:body.preferredLocale==='ko'?'ko':'en',
       messengerContact:onlyString(body.messengerContact,80),
       options:body.options,quoteRequired,taxIncluded:catalog.taxIncluded,
-      journeys:days.map(d=>({
+      pricingVersion:'regional-v1',
+      journeys:days.map((d,i)=>({
         date:d.date,time:d.time,vehicle:d.vehicle,service:d.service,
         pickup:d.pickup,destination:d.destination,pickupPlace:d.pickup_place,
-        destinationPlace:d.destination_place,stops:d.stops,flight:d.flight,total:d.total
+        destinationPlace:d.destination_place,stops:d.stops,flight:d.flight,total:d.total,pricingRegion:pricingRegions[i]
       }))
     }
     const forwarded = req.headers['x-forwarded-for']
@@ -117,7 +120,7 @@ export default async function handler(req, res) {
           name:details.name,email:details.email,phone:details.phone,
           contact_method:details.contactMethod,messenger_contact:details.messengerContact,
           quote_required:quoteRequired,tax_included:catalog.taxIncluded,
-          total:total,options:body.options,request_payload:details
+          total:quoteRequired?null:total,options:body.options,request_payload:details
         },
         p_days:days
       }

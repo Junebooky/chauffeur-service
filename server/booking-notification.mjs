@@ -22,7 +22,7 @@ export async function sendBookingNotification(id,{prepare=prepareAutomaticMail}=
   const r=list?.[0],details=r?.request_payload
   if(!r||!details||!Array.isArray(details.journeys))throw Error('Missing original booking')
   const journeys=details.journeys.map(d=>({...d,service:catalog.services.find(s=>s.id===d.service)?.name||d.service,vehicle:catalog.vehicles.find(v=>v.id===d.vehicle)?.name||d.vehicle}))
-  const email=buildOperatorEmail({reference:r.reference,status:'pending',total:details.quoteRequired?null:details.journeys.reduce((n,d)=>n+(d.total||0),0),details:{...details,journeys}})
+  const email=buildOperatorEmail({reference:r.reference,status:'pending',total:details.quoteRequired||journeys.length===0||journeys.some(d=>!Number.isSafeInteger(d.total)||d.total<0)?null:journeys.reduce((n,d)=>n+d.total,0),details:{...details,journeys}})
   // Recipient is the authorized company mailbox, not a customer-provided or
   // obsolete SMTP environment address.
   const to=process.env.GMAIL_ALLOWED_EMAIL?.trim().toLowerCase()

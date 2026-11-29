@@ -5,6 +5,7 @@ import handler from '../api/admin.js'
 
 const staffId='825d4a2d-b0e7-40d2-9e26-36d2e52a4b7e'
 const bookingId='a3cf6400-d7b5-4056-b47b-e9d49ee8a0a3'
+const approvalSnapshot={email:'guest@example.invalid',total:400000,taxIncluded:false,quoteRequired:false,paymentMethod:'on_site',updatedAt:'2026-11-25T00:00:00Z',journeys:[{total:400000}]}
 const response=()=>({
   statusCode:200,data:null,headers:{},
   setHeader(k,v){this.headers[k]=v},status(s){this.statusCode=s;return this},
@@ -39,6 +40,7 @@ test('owner can confirm a booking without supplier and driver assignment, even i
     calls.push({url:String(url),body:options?.body?JSON.parse(options.body):null})
     if(String(url).includes('/auth/v1/user'))return json({id:staffId})
     if(String(url).includes('staff_members?'))return json([{active:true,role:'owner'}])
+    if(String(url).includes('rpc/confirmation_snapshot_v1'))return json(approvalSnapshot)
     if(String(url).includes('rpc/confirm_and_queue_v1'))return json({ok:true,status:'confirmed'})
     if(String(url).includes('rpc/claim_confirmation_v1'))return json({ok:true,snapshot:{}})
     if(String(url).includes('confirmation_deliveries?'))return json(null)
@@ -70,6 +72,7 @@ test('stale booking approval is rejected instead of overwriting latest state',as
   globalThis.fetch=async(url)=>{
     if(String(url).includes('/auth/v1/user'))return json({id:staffId})
     if(String(url).includes('staff_members?'))return json([{active:true,role:'operator'}])
+    if(String(url).includes('rpc/confirmation_snapshot_v1'))return json(approvalSnapshot)
     if(String(url).includes('rpc/confirm_and_queue_v1'))return json({ok:false,reason:'stale',status:'completed'})
     throw Error('Unexpected request')
   }
@@ -167,4 +170,22 @@ test('calendar requests query their actual date range instead of the recent book
   await handler({method:'POST',headers:{authorization:'Bearer TEST'},body:{action:'schedule_window',from:'2026-12-01',to:'2027-04-01'}},invalid)
   assert.equal(invalid.statusCode,400)
  }finally{globalThis.fetch=original}
+}))
+
+test('a mismatched daily amount cannot queue or send a confirmation',async()=>withEnv(async()=>{
+  const original=globalThis.fetch
+  let queued=false
+  globalThis.fetch=async(url)=>{
+    if(String(url).includes('/auth/v1/user'))return json({id:staffId})
+    if(String(url).includes('staff_members?'))return json([{active:true,role:'owner'}])
+    if(String(url).includes('rpc/confirmation_snapshot_v1'))return json({...approvalSnapshot,total:350000})
+    if(String(url).includes('rpc/confirm_and_queue_v1'))queued=true
+    throw Error('Unexpected request')
+  }
+  try{
+    const res=response()
+    await handler({method:'POST',headers:{authorization:'Bearer TEST'},body:{action:'confirm_and_send',reservation_id:bookingId,expected_status:'requested',expected_updated_at:'2026-11-25T00:00:00Z',payment_method:'on_site'}},res)
+    assert.equal(res.statusCode,409)
+    assert.equal(queued,false)
+  }finally{globalThis.fetch=original}
 }))

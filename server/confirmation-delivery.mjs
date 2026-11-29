@@ -9,6 +9,8 @@ export function validateConfirmation(snapshot){
   if(!snapshot)throw new ApiError(404,'예약을 찾을 수 없어요.')
   if(snapshot.quoteRequired||snapshot.total==null||snapshot.taxIncluded==null)throw new ApiError(409,'먼저 최종 예약 금액과 세금 조건을 확인해 주세요.')
   if(!Array.isArray(snapshot.journeys)||!snapshot.journeys.length)throw new ApiError(409,'이동 일정을 먼저 확인해 주세요.')
+  if(!Number.isSafeInteger(snapshot.total)||snapshot.total<0||snapshot.journeys.some(day=>!Number.isSafeInteger(day?.total)||day.total<0)||snapshot.journeys.reduce((sum,day)=>sum+day.total,0)!==snapshot.total)
+    throw new ApiError(409,'날짜별 최종 요금과 예약 총액이 일치하는지 확인해 주세요.')
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(snapshot.email||''))throw new ApiError(400,'고객 이메일을 확인해 주세요.')
   if(!validPayment(snapshot.paymentMethod))throw new ApiError(400,'결제 안내를 선택해 주세요.')
 }
@@ -39,6 +41,11 @@ const statusError=reason=>{
 export async function confirmAndSend({id,expectedStatus,updatedAt,paymentMethod,staffId}){
   if(!validPayment(paymentMethod)||typeof updatedAt!=='string'||!Number.isFinite(Date.parse(updatedAt)))
     throw new ApiError(400,'예약 미리보기를 다시 열어 주세요.')
+  // Validate current stored amounts before the irreversible approval transaction.
+  // The RPC also checks the version under a row lock, so an intervening edit cannot pass.
+  const snapshot=await db('rpc/confirmation_snapshot_v1',{method:'POST',body:{p_reservation_id:id,p_payment_method:paymentMethod}})
+  if(snapshot&&Date.parse(snapshot.updatedAt)!==Date.parse(updatedAt))throw statusError('stale')
+  validateConfirmation(snapshot)
   const result=await db('rpc/confirm_and_queue_v1',{method:'POST',body:{
     p_reservation_id:id,p_expected_status:expectedStatus,p_expected_updated_at:updatedAt,
     p_payment_method:paymentMethod,p_actor_user_id:staffId

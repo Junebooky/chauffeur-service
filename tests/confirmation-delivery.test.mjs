@@ -120,3 +120,21 @@ test('branded A4 confirmation embeds the existing email banner and fits a standa
   assert.ok(pdf.includes(Buffer.from('예약 확정','utf16le').swap16().toString('hex')) || pdf.includes(Buffer.from('예약','utf16le').swap16().toString('hex')))
   assert.match(buildOperatorEmail({reference:sample.reference,total:sample.total,details:ko}).html,/<html lang="en">/)
  })
+
+test('regional multi-day confirmation preserves approved amounts and refuses missing or mismatched amounts',()=>{
+ const journeys=[
+  {...sample.journeys[0],date:'2026-12-30',total:400000},
+  {...sample.journeys[0],date:'2026-12-31',service:'day',vehicle:'staria',total:430000},
+  {...sample.journeys[0],date:'2027-01-01',service:'day',vehicle:'g90',total:900000},
+ ]
+ const snapshot={...sample,total:1730000,journeys}
+ const preview=confirmationPreview(snapshot)
+ assert.equal(preview.total,1730000)
+ for(const amount of ['400,000','430,000','900,000','1,730,000'])assert.ok(preview.html.includes(amount))
+ assert.throws(()=>confirmationPreview({...snapshot,total:1720000}),/일치/)
+ assert.throws(()=>confirmationPreview({...snapshot,journeys:[...journeys.slice(0,2),{...journeys[2],total:null}]}),/일치/)
+ assert.throws(()=>confirmationPreview({...snapshot,total:null,quoteRequired:true}),/최종/)
+ // Staff may agree a different amount; do not recompute historical/approved rates.
+ const agreed={...snapshot,total:1000000,journeys:[{...journeys[0],total:1000000}]}
+ assert.equal(confirmationPreview(agreed).total,1000000)
+})

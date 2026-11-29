@@ -215,6 +215,7 @@ export default function Admin(){
   const days=(snapshot?.days||[]).filter(d=>d.reservation_id===selectedId).sort((a,b)=>a.position-b.position)
   const delivery=(snapshot?.deliveries||[]).find(d=>d.reservation_id===selectedId)
   const operatorNotice=(snapshot?.notifications||[]).find(d=>d.reservation_id===selectedId)
+  const pricingReady=!!current&&!current.quote_required&&current.tax_included!=null&&current.quoted_total!=null&&days.length>0&&days.every(d=>Number.isSafeInteger(d.quoted_amount)&&Number(d.quoted_amount)>=0)&&days.reduce((sum,d)=>sum+Number(d.quoted_amount),0)===current.quoted_total
   const canEdit=!!snapshot&&['owner','admin','operator'].includes(snapshot.role)
   const canRevise=canEdit&&!!current&&['requested','reviewing','quoted','awaiting_deposit'].includes(current.status)&&!delivery
   const selectBooking=async(id:string,keepFilter=false)=>{
@@ -247,6 +248,7 @@ export default function Admin(){
   ] as const
   const openPreview=async(readOnly=false,method=paymentMethod)=>{
     if(!current||!canEdit)return
+    if(!readOnly&&!pricingReady){setError('날짜별 최종 요금과 예약 총액을 먼저 확인해 주세요.');return}
     setPreviewPending(true);setError('');setPreview(null)
     try{
       const res=await api('POST',{action:readOnly?'confirmation_document':'confirmation_preview',reservation_id:current.id,payment_method:method})
@@ -325,15 +327,16 @@ export default function Admin(){
                 <div className="admin-detail-scroll">
                   <section className="admin-section admin-ko-step"><span className="admin-ko-eyebrow">지금 할 일</span><h3>{current.status==='requested'?'새 예약이 도착했어요.':current.status==='confirmed'?'예약이 확정됐어요.':current.status==='completed'?'서비스가 완료됐어요.':'예약 진행 상태를 확인해 주세요.'}</h3>
                     <p className="admin-ko-caption">차량과 기사는 나중에 준비해도 괜찮아요. 먼저 예약을 확정하고 확인서를 보내 주세요.</p>
-                    {canEdit&&<div className="admin-ko-actions">{(nextActions[current.status]||[]).map(a=><button type="button" key={a.to} disabled={pending||previewPending} className={'admin-action-'+a.style} title={a.hint} onClick={()=>change(a.to)}>{pending||previewPending?'처리하고 있어요…':a.label}{a.style==='primary'&&<ArrowRight size={15}/>}</button>)}</div>}
+                    {canEdit&&<div className="admin-ko-actions">{(nextActions[current.status]||[]).map(a=><button type="button" key={a.to} disabled={pending||previewPending||(a.to==='confirmed'&&!pricingReady)} className={'admin-action-'+a.style} title={a.to==='confirmed'&&!pricingReady?'날짜별 최종 요금과 총액을 확인해 주세요.':a.hint} onClick={()=>change(a.to)}>{pending||previewPending?'처리하고 있어요…':a.label}{a.style==='primary'&&<ArrowRight size={15}/>}</button>)}</div>}
                     {!canEdit&&<p className="admin-ko-caption">이 계정은 예약 변경 권한이 없어요.</p>}
                   </section>
                   <section className="admin-section"><h3>고객 정보</h3><div className="admin-info-grid"><div><small>예약자</small><strong>{current.customer_name}</strong></div><div><small>전화번호</small><strong>{current.customer_phone}</strong></div><div className="wide"><small>이메일</small><strong>{current.customer_email}</strong></div>{current.company_name&&<div className="wide"><small>기업명</small><strong>{current.company_name}</strong></div>}</div>{canRevise&&<EditContact key={current.id+current.updated_at} reservation={current} save={saveEdit} busy={pending}/>}</section>
                   <section className="admin-section"><h3>이동 일정 <span>총 {days.length}일</span></h3>{canEdit&&days.length>0&&<button className="admin-secondary admin-share-btn" onClick={()=>void copyDispatch()}><Copy size={14}/> 운행 정보 복사</button>}{days.map(d=><div className="admin-ko-day" key={d.id}><div className="admin-day-top"><span>DAY {String(d.position).padStart(2,'0')}</span><strong>{dayKo(d.service_date)} · {d.pickup_time.slice(0,5)}</strong></div><h4>{vehicleKo(d.vehicle_class)} · {serviceKo(d.service_code)}</h4><div className="admin-ko-route"><span>{d.pickup_address}</span><ArrowRight size={13}/><span>{d.destination_address}</span></div>{d.flight_number&&<small>항공편 {d.flight_number}</small>}
                     {d.stops?.map((stop,i)=><small className="admin-ko-caption" key={i}>경유 {i+1} · {stop.place?.name||stop.location}</small>)}
+                    <div className="admin-money"><span>이 날짜의 서비스 요금</span><strong>{moneyKo(d.quoted_amount)}</strong></div>
                     {canRevise&&<EditJourney key={d.id+current.updated_at} day={d} reservation={current} save={saveEdit} busy={pending}/>}
                   </div>)}</section>
-                  <section className="admin-section"><h3>예약 요금</h3><div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(current.quoted_total)}</strong></div>{current.quote_required&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
+                  <section className="admin-section"><h3>예약 요금</h3><div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
                   {operatorNotice&&<section className="admin-section"><h3><Mail size={16}/> 회사 접수 이메일</h3><div className="admin-money"><span>예약 접수 알림</span><strong>{deliveryLabels[operatorNotice.status]}</strong></div>
                     {operatorNotice.status==='sending'&&<p className="admin-ko-caption">중복 발송을 막기 위해 보낸 메일부터 확인해 주세요.</p>}
                     {canEdit&&['pending','failed'].includes(operatorNotice.status)&&<button type="button" className="admin-secondary" disabled={pending} onClick={()=>void retryOperator()}>접수 이메일 보내기</button>}
