@@ -93,3 +93,25 @@ test('the existing rate drawer shows the operating window beside the service dur
   assert.match(pricing, /group-hover:translate-y-0/)
   assert.match(pricing, /\[@media\(hover:none\)\]:opacity-100/)
 })
+
+test('Custom shows four localized editorial examples without additional controls', () => {
+  const examples = pricing.slice(
+    pricing.indexOf('const CUSTOM_SERVICE_EXAMPLES = ['),
+    pricing.indexOf('const PRICING_PLANS = ['),
+  )
+  assert.deepEqual([...examples.matchAll(/  '([^']+)',/g)].map((match) => match[1]), [
+    'Executive Golf',
+    'Private Sightseeing',
+    'K-Beauty & Wellness',
+    'Corporate Roadshows',
+  ])
+  const drawer = pricing.slice(pricing.indexOf('{t("Tailored Quote")}'), pricing.indexOf('aria-label={plan.serviceId === null'))
+  assert.match(drawer, /<ul className="[^"]*!list-none[^"]*">/)
+  assert.match(drawer, /CUSTOM_SERVICE_EXAMPLES\.map\(\(example\) => \(/)
+  assert.match(drawer, /<li key=\{example\}>\{t\(example\)\}<\/li>/)
+  assert.doesNotMatch(drawer.slice(0, drawer.indexOf('</ul>')), /<button|<a\s|onClick=/)
+  const dictionary = read('src/i18n/ko.ts')
+  for (const label of [...examples.matchAll(/  '([^']+)',/g)].map((match) => match[1])) {
+    assert.ok(dictionary.includes(JSON.stringify(label) + ': '), `Missing Korean translation: ${label}`)
+  }
+})

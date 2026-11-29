@@ -38,6 +38,13 @@ function priceForTier(serviceId: 'airport' | 'day', vehicleId: string) {
   return service.price + vehicle.surcharge
 }
 
+const CUSTOM_SERVICE_EXAMPLES = [
+  'Executive Golf',
+  'Private Sightseeing',
+  'K-Beauty & Wellness',
+  'Corporate Roadshows',
+] as const
+
 const PRICING_PLANS = [
   {
     id: 'pickup',
@@ -378,9 +385,11 @@ export default function PricingSection({
                         <strong className="mt-3 block !font-sans text-[clamp(24px,2vw,30px)] !font-extralight tracking-[-0.02em] text-white">
                           {t("Tailored Quote")}
                         </strong>
-                        <p className="!mt-1.5 !mb-0 !font-sans text-[12px] !font-light text-white/75">
-                          {t(plan.subtitle)}
-                        </p>
+                        <ul className="!mt-2 !mb-0 !list-none !pl-0 flex flex-col gap-1.5 !font-sans text-[12px] !font-light leading-[1.4] text-white/75">
+                          {CUSTOM_SERVICE_EXAMPLES.map((example) => (
+                            <li key={example}>{t(example)}</li>
+                          ))}
+                        </ul>
                       </>
                     )}
                     <button
