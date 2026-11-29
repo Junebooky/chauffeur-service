@@ -121,6 +121,12 @@ try:
             expect(page.locator('html')).to_have_attribute('lang','en')
             expect(page.locator('.hero-heading h1')).to_contain_text('Chauffeur Service')
             expect(page.locator('.hero-book-link')).to_contain_text('Book Now')
+            subtitle = page.locator('.hero-subtitle')
+            expect(subtitle).to_have_text('A discreet, safe, and refined travel experience for business and personal occasions.')
+            if width <= 520:
+                assert 'experience for' in subtitle.inner_text(), 'Mobile subtitle missing word spacing'
+            else:
+                assert subtitle.locator('.hero-subtitle-break').evaluate("(el) => getComputedStyle(el).display !== 'none'"), 'Desktop subtitle line break missing'
             page.screenshot(path=str(OUT/f'{width}-en-hero.png'))
             check_pricing_window(page, width, 'en')
             open_booking(page)

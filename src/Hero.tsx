@@ -110,7 +110,7 @@ export default function Hero({
           <p className="hero-subtitle">
             {t("A discreet, safe, and refined travel experience")}
             <br className="hero-subtitle-break" />
-            {t("for business and personal occasions.")}
+            {' '}{t("for business and personal occasions.")}
           </p>
           <button
             type="button"
