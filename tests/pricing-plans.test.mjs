@@ -90,10 +90,10 @@ test('Custom shows four localized editorial examples without additional controls
     pricing.indexOf('const PRICING_PLANS = ['),
   )
   assert.deepEqual([...examples.matchAll(/  '([^']+)',/g)].map((match) => match[1]), [
-    'Executive Golf',
-    'Private Sightseeing',
-    'K-Beauty & Wellness',
-    'Corporate Roadshows',
+    'Executive Golf Tour',
+    'Private Sightseeing Tour',
+    'K-Beauty & Wellness Tour',
+    'Corporate Roadshows Tour',
   ])
   const drawer = pricing.slice(pricing.indexOf('{t("Tailored Quote")}'), pricing.indexOf('aria-label={plan.serviceId === null'))
   assert.match(drawer, /<ul className="[^"]*!list-none[^"]*">/)

@@ -70,7 +70,7 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'A refined experience for distinguished guests. Supreme ride refinement and whisper-quiet poise designed for executive diplomacy and airport arrivals.',
     specs: {
-      luggage: '3 Large Suitcases + 2 Carry-ons',
+      luggage: '2 Large Suitcases + 2 Carry-ons',
       powertrain: '3.5L V6 Twin-Turbo AWD',
       amenities: 'Chilled Mineral Water · High-Speed Wi-Fi · Soft-Close Doors',
     },
@@ -154,7 +154,7 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'Expansive panoramic cabin space and supreme accessibility. Outstanding comfort, generous luggage volume, and smooth hybrid poise.',
     specs: {
-      luggage: '8+ Large Suitcases',
+      luggage: '4 Large Suitcases',
       powertrain: '1.6L Turbo Hybrid System',
       amenities: 'Dual Panoramic Sunroof · Smart Power Doors · Wi-Fi',
     },
@@ -196,7 +196,7 @@ const FLEET_DATA: VehicleInfo[] = [
     description:
       'Full stand-up cabin height with custom leather captain chairs and extended legroom. Built for prestigious delegations and roadshows.',
     specs: {
-      luggage: '12+ Large Suitcases',
+      luggage: '8+ Large Suitcases',
       powertrain: '3.0L V6 Turbo Diesel',
       amenities: '1.9m Standing Room · Conference Table · 220V Outlets',
     },
@@ -525,9 +525,8 @@ export default function FleetSection({ goTo, onSelectVehicle }: FleetSectionProp
           {activeVehicle.slides.map((slide, idx) => (
             <div
               key={slide.category}
-              className={`fleet-slide-item slide-${slide.category} ${
-                isSlideDetailOpen && activeSlideIndex === idx ? 'is-active-slide' : ''
-              }`}
+              className={`fleet-slide-item slide-${slide.category} ${isSlideDetailOpen && activeSlideIndex === idx ? 'is-active-slide' : ''
+                }`}
               aria-hidden={activeSlideIndex !== idx}
             >
               {/* Slide Background Image */}

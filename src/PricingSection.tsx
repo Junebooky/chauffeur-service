@@ -33,10 +33,10 @@ const PRICE_TIERS = [
 ] as const
 
 const CUSTOM_SERVICE_EXAMPLES = [
-  'Executive Golf',
-  'Private Sightseeing',
-  'K-Beauty & Wellness',
-  'Corporate Roadshows',
+  'Executive Golf Tour',
+  'Private Sightseeing Tour',
+  'K-Beauty & Wellness Tour',
+  'Corporate Roadshows Tour',
 ] as const
 
 const PRICING_PLANS = [
@@ -266,133 +266,129 @@ export default function PricingSection({
                 aria-label={`${index + 1} of ${PRICING_PLANS.length}`}
                 className="group relative flex min-h-[clamp(380px,49dvh,525px)] w-[82dvw] max-w-[360px] shrink-0 snap-center snap-always flex-col justify-between rounded-[18px] border border-[#e5dfd5]/35 bg-[#050608] shadow-[0_26px_60px_rgba(0,0,0,0.84),inset_0_1px_0_rgba(255,250,242,0.26)] transition-all duration-300 hover:-translate-y-1 hover:border-[#f4f5f7]/30 focus-within:-translate-y-1 focus-within:border-[#f4f5f7]/40 lg:h-[clamp(400px,49dvh,525px)] lg:w-auto lg:max-w-none lg:shrink lg:snap-none"
               >
-              {/* Clockwise Border Beam Halo (subtle soft bloom on hover/focus, active slide only on mobile) */}
-              <span
-                aria-hidden="true"
-                style={BEAM_MASK_STYLE}
-                className={`pointer-events-none absolute -inset-[1px] z-20 overflow-hidden rounded-[19px] p-[1.5px] opacity-0 blur-[2px] transition-opacity duration-300 group-hover:opacity-45 group-focus-within:opacity-45 ${
-                  activePlanIndex === index ? 'max-lg:opacity-40' : 'max-lg:opacity-0'
-                }`}
-              >
+                {/* Clockwise Border Beam Halo (subtle soft bloom on hover/focus, active slide only on mobile) */}
                 <span
-                  className={`absolute top-1/2 left-1/2 aspect-square w-[260%] motion-safe:animate-border-beam ${
-                    activePlanIndex === index ? '' : 'max-lg:[animation-play-state:paused]'
-                  } ${BEAM_GRADIENT}`}
-                />
-              </span>
-
-              {/* Clockwise Border Beam Crisp 1px Ring (on hover/focus, active slide only on mobile) */}
-              <span
-                aria-hidden="true"
-                style={BEAM_MASK_STYLE}
-                className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px] p-[1px] opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 ${
-                  activePlanIndex === index ? 'max-lg:opacity-95' : 'max-lg:opacity-0'
-                }`}
-              >
-                <span
-                  className={`absolute top-1/2 left-1/2 aspect-square w-[260%] motion-safe:animate-border-beam ${
-                    activePlanIndex === index ? '' : 'max-lg:[animation-play-state:paused]'
-                  } ${BEAM_GRADIENT}`}
-                />
-              </span>
-
-              {/* Clipped Card Interior */}
-              <div className="relative flex h-full w-full flex-col justify-between overflow-clip rounded-[17px]">
-                <img
-                  src={plan.image}
-                  alt={plan.alt}
-                  loading="lazy"
-                  decoding="async"
-                  draggable={false}
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-[79%] w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-
-                {/* Seamless gradient fade between the top #050608 header area and the card artwork */}
-                <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#050608_0%,#050608_21%,rgba(5,6,8,0.78)_34%,rgba(5,6,8,0)_49%)]"
-                />
-
-                <header className="relative z-10 px-6 pt-7 sm:px-8 sm:pt-8">
+                  style={BEAM_MASK_STYLE}
+                  className={`pointer-events-none absolute -inset-[1px] z-20 overflow-hidden rounded-[19px] p-[1.5px] opacity-0 blur-[2px] transition-opacity duration-300 group-hover:opacity-45 group-focus-within:opacity-45 ${activePlanIndex === index ? 'max-lg:opacity-40' : 'max-lg:opacity-0'
+                    }`}
+                >
                   <span
-                    aria-hidden="true"
-                    className="mb-4 block h-px w-8 bg-[#f4f5f7]/80"
+                    className={`absolute top-1/2 left-1/2 aspect-square w-[260%] motion-safe:animate-border-beam ${activePlanIndex === index ? '' : 'max-lg:[animation-play-state:paused]'
+                      } ${BEAM_GRADIENT}`}
                   />
-                  <h3 className="!m-0 !font-sans !font-thin">
-                    <button
-                      type="button"
-                      onClick={() => navigateToReservation(plan.serviceId)}
-                      className="text-left !font-sans !text-[clamp(22px,2vw,31px)] !font-thin !leading-[1.18] !tracking-[-0.012em] !text-[#f4f5f7] focus-visible:outline-offset-4 focus-visible:outline-white/80"
-                    >
-                      {plan.lines.map((line) => (
-                        <span key={line} className="block">
-                          {line}
-                        </span>
-                      ))}
-                    </button>
-                  </h3>
-                </header>
+                </span>
 
-                {/* Hover/focus drawer; on touch devices both rates stay visible. */}
-                <div className="pointer-events-auto relative z-10 mt-auto translate-y-full bg-[linear-gradient(180deg,rgba(5,6,8,0)_0%,rgba(5,6,8,0.87)_25%,rgba(5,6,8,0.97)_100%)] px-6 pt-6 pb-4 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:px-8 sm:pb-5 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
-                  <div className="border-t border-white/20 pt-4">
-                    <span className="block whitespace-nowrap !font-sans text-[9px] sm:text-[10px] !font-normal tracking-[0.12em] text-white/75 uppercase">
-                      {t(plan.eyebrow)}
-                      {plan.serviceId !== null && (
-                        <span className="pricing-service-window ml-1 whitespace-nowrap normal-case tracking-normal text-white/65">{t('(9 AM – 6 PM)')}</span>
+                {/* Clockwise Border Beam Crisp 1px Ring (on hover/focus, active slide only on mobile) */}
+                <span
+                  aria-hidden="true"
+                  style={BEAM_MASK_STYLE}
+                  className={`pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[18px] p-[1px] opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-within:opacity-100 ${activePlanIndex === index ? 'max-lg:opacity-95' : 'max-lg:opacity-0'
+                    }`}
+                >
+                  <span
+                    className={`absolute top-1/2 left-1/2 aspect-square w-[260%] motion-safe:animate-border-beam ${activePlanIndex === index ? '' : 'max-lg:[animation-play-state:paused]'
+                      } ${BEAM_GRADIENT}`}
+                  />
+                </span>
+
+                {/* Clipped Card Interior */}
+                <div className="relative flex h-full w-full flex-col justify-between overflow-clip rounded-[17px]">
+                  <img
+                    src={plan.image}
+                    alt={plan.alt}
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-[79%] w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+
+                  {/* Seamless gradient fade between the top #050608 header area and the card artwork */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,#050608_0%,#050608_21%,rgba(5,6,8,0.78)_34%,rgba(5,6,8,0)_49%)]"
+                  />
+
+                  <header className="relative z-10 px-6 pt-7 sm:px-8 sm:pt-8">
+                    <span
+                      aria-hidden="true"
+                      className="mb-4 block h-px w-8 bg-[#f4f5f7]/80"
+                    />
+                    <h3 className="!m-0 !font-sans !font-thin">
+                      <button
+                        type="button"
+                        onClick={() => navigateToReservation(plan.serviceId)}
+                        className="text-left !font-sans !text-[clamp(22px,2vw,31px)] !font-thin !leading-[1.18] !tracking-[-0.012em] !text-[#f4f5f7] focus-visible:outline-offset-4 focus-visible:outline-white/80"
+                      >
+                        {plan.lines.map((line) => (
+                          <span key={line} className="block">
+                            {line}
+                          </span>
+                        ))}
+                      </button>
+                    </h3>
+                  </header>
+
+                  {/* Hover/focus drawer; on touch devices both rates stay visible. */}
+                  <div className="pointer-events-auto relative z-10 mt-auto translate-y-full bg-[linear-gradient(180deg,rgba(5,6,8,0)_0%,rgba(5,6,8,0.87)_25%,rgba(5,6,8,0.97)_100%)] px-6 pt-6 pb-4 opacity-0 transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 sm:px-8 sm:pb-5 [@media(hover:none)]:translate-y-0 [@media(hover:none)]:opacity-100">
+                    <div className="border-t border-white/20 pt-4">
+                      <span className="block whitespace-nowrap !font-sans text-[9px] sm:text-[10px] !font-normal tracking-[0.12em] text-white/75 uppercase">
+                        {t(plan.eyebrow)}
+                        {plan.serviceId !== null && (
+                          <span className="pricing-service-window ml-1 whitespace-nowrap normal-case tracking-normal text-white/65">{t('(9 AM – 6 PM)')}</span>
+                        )}
+                      </span>
+                      {plan.serviceId !== null ? (
+                        <>
+                          <div className="mt-2.5 flex flex-col gap-2">
+                            {PRICE_TIERS.map((tier) => (
+                              <div key={tier.id} className="flex flex-col gap-1 border-b border-white/15 pb-2 last:border-b-0 last:pb-0">
+                                <p className="!m-0 !font-sans text-[12px] !font-light leading-tight text-white">{tier.label}</p>
+                                <span className="!font-sans text-[8px] font-normal tracking-[0.13em] text-white/55">{t(tier.category)}</span>
+                                {SERVICE_REGIONS[plan.serviceId!].map((region) => {
+                                  const price = regionalRate(plan.serviceId, region, tier.representativeVehicleId)
+                                  return (
+                                    <div key={region} className="flex items-baseline justify-between gap-2">
+                                      <span className="min-w-0 !font-sans text-[11px] !font-light leading-tight text-white/75">{t(REGION_LABELS[region])}</span>
+                                      <strong className="shrink-0 !font-sans text-[clamp(14px,1.2vw,18px)] !font-extralight tracking-[-0.025em] text-white tabular-nums">
+                                        {price === null ? t('Ask for rate') : money(price)}
+                                      </strong>
+                                    </div>
+                                  )
+                                })}
+                              </div>
+                            ))}
+                          </div>
+                          <p className="!mt-3 !mb-0 !font-sans text-[10.5px] !font-light text-white/70">
+                            {t("KRW · TAX excluded")}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <strong className="mt-3 block !font-sans text-[clamp(24px,2vw,30px)] !font-extralight tracking-[-0.02em] text-white">
+                            {t("Tailored Quote")}
+                          </strong>
+                          <ul className="!mt-2 !mb-0 !list-none !pl-0 flex flex-col gap-1.5 !font-sans text-[12px] !font-light leading-[1.4] text-white/75">
+                            {CUSTOM_SERVICE_EXAMPLES.map((example) => (
+                              <li key={example}>{t(example)}</li>
+                            ))}
+                          </ul>
+                        </>
                       )}
-                    </span>
-                    {plan.serviceId !== null ? (
-                      <>
-                        <div className="mt-2.5 flex flex-col gap-2">
-                          {PRICE_TIERS.map((tier) => (
-                            <div key={tier.id} className="flex flex-col gap-1 border-b border-white/15 pb-2 last:border-b-0 last:pb-0">
-                              <p className="!m-0 !font-sans text-[12px] !font-light leading-tight text-white">{tier.label}</p>
-                              <span className="!font-sans text-[8px] font-normal tracking-[0.13em] text-white/55">{t(tier.category)}</span>
-                              {SERVICE_REGIONS[plan.serviceId!].map((region) => {
-                                const price = regionalRate(plan.serviceId, region, tier.representativeVehicleId)
-                                return (
-                                  <div key={region} className="flex items-baseline justify-between gap-2">
-                                    <span className="min-w-0 !font-sans text-[11px] !font-light leading-tight text-white/75">{t(REGION_LABELS[region])}</span>
-                                    <strong className="shrink-0 !font-sans text-[clamp(14px,1.2vw,18px)] !font-extralight tracking-[-0.025em] text-white tabular-nums">
-                                      {price === null ? t('Ask for rate') : money(price)}
-                                    </strong>
-                                  </div>
-                                )
-                              })}
-                            </div>
-                          ))}
-                        </div>
-                        <p className="!mt-3 !mb-0 !font-sans text-[10.5px] !font-light text-white/70">
-                          {t("KRW · TAX excluded")}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <strong className="mt-3 block !font-sans text-[clamp(24px,2vw,30px)] !font-extralight tracking-[-0.02em] text-white">
-                          {t("Tailored Quote")}
-                        </strong>
-                        <ul className="!mt-2 !mb-0 !list-none !pl-0 flex flex-col gap-1.5 !font-sans text-[12px] !font-light leading-[1.4] text-white/75">
-                          {CUSTOM_SERVICE_EXAMPLES.map((example) => (
-                            <li key={example}>{t(example)}</li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => navigateToReservation(plan.serviceId)}
-                      aria-label={plan.serviceId === null ? 'Email us for a custom quote' : `Plan your ${plan.lines.join(' ').toLowerCase()} journey`}
-                      className="relative z-40 mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 py-2 !font-sans text-[13px] !font-light text-white/90 transition-colors hover:text-white hover:underline focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:min-h-0 lg:py-0 lg:text-[11px]"
-                    >
-                      {t(plan.serviceId === null ? 'Email us for a custom quote' : 'Plan your journey')}
-                      <span aria-hidden="true">→</span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => navigateToReservation(plan.serviceId)}
+                        aria-label={plan.serviceId === null ? 'Email us for a custom quote' : `Plan your ${plan.lines.join(' ').toLowerCase()} journey`}
+                        className="relative z-40 mt-3 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 py-2 !font-sans text-[13px] !font-light text-white/90 transition-colors hover:text-white hover:underline focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white lg:min-h-0 lg:py-0 lg:text-[11px]"
+                      >
+                        {t(plan.serviceId === null ? 'Email us for a custom quote' : 'Plan your journey')}
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </article>
-          ))}
+              </article>
+            ))}
           </div>
           <p className="sr-only" role="status" aria-live="polite">
             {statusAnnouncement}
