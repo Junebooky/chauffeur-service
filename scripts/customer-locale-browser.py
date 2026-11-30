@@ -87,6 +87,20 @@ try:
     else: raise RuntimeError('Preview server not ready')
     with sync_playwright() as p:
         browser = p.chromium.launch(args=['--no-sandbox'])
+        # Block JS to inspect the real initial HTML, not a fast React render.
+        for width, height in [(1440,900),(390,844),(360,800)]:
+            for lang in ['en','ko']:
+                page = browser.new_page(viewport={'width':width,'height':height}, java_script_enabled=False, is_mobile=width<500, has_touch=width<500)
+                page.goto(BASE+'/'+lang+'/', wait_until='load')
+                expect(page.locator('[data-search-fallback] .hero-heading h1')).to_have_text('Premium Chauffeur Service')
+                expect(page.locator('[data-search-fallback] .hero-backdrop-img')).to_be_visible()
+                hero = page.locator('[data-search-fallback] .hero-stage').bounding_box()
+                overview = page.locator('.initial-search-overview').bounding_box()
+                assert hero and hero['height'] >= height-2, 'First paint hero is shorter than viewport'
+                assert overview and overview['y'] >= hero['y']+hero['height']-2, 'SEO overview leaks into first viewport'
+                expect(page.locator('.initial-search-overview a[href*="/services/"]').first).to_be_attached()
+                page.screenshot(path=str(OUT/f'{width}-{lang}-initial-hero.png'))
+                page.close()
         # Korean browsers and previous Korean selections must not change root.
         for width, height in [(1440,900),(390,844)]:
             page = browser.new_page(viewport={'width':width,'height':height}, locale='ko-KR', timezone_id='Asia/Seoul', reduced_motion='reduce', is_mobile=width<500, has_touch=width<500)
@@ -98,10 +112,12 @@ try:
             expect(page.locator('html')).to_have_attribute('lang','en')
             expect(page).to_have_title('JP Chauffeur Korea | Private Chauffeur Service in Seoul')
             expect(page).to_have_url(BASE+'/en/?utm_source=locale-test')
+            expect(page.locator('[data-search-fallback]')).to_have_count(0)
             expect(page.locator('.hero-book-link')).to_contain_text('Book Now')
             assert not any('/api/locale' in url for url in requests), requests
             page.goto(BASE+'/ko/', wait_until='domcontentloaded')
             expect(page.locator('html')).to_have_attribute('lang','ko')
+            expect(page.locator('[data-search-fallback]')).to_have_count(0)
             expect(page.locator('.hero-book-link')).to_contain_text('예약하기')
             check_pricing_window(page, width, 'ko')
             page.reload(wait_until='domcontentloaded')
@@ -119,6 +135,7 @@ try:
             page.goto(BASE+'/en/', wait_until='domcontentloaded')
             expect(page).to_have_title('JP Chauffeur Korea | Private Chauffeur Service in Seoul')
             expect(page.locator('html')).to_have_attribute('lang','en')
+            expect(page.locator('[data-search-fallback]')).to_have_count(0)
             expect(page.locator('.hero-heading h1')).to_contain_text('Chauffeur Service')
             expect(page.locator('.hero-book-link')).to_contain_text('Book Now')
             subtitle = page.locator('.hero-subtitle')

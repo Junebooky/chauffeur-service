@@ -32,7 +32,7 @@ export function checkPublicPage(html,p,{robotsHeader=''}={}){
  require(eq(values(meta,'property','og:url','content'),[url(p.canonical)]),'og:url incorrect')
  require(Boolean(head.match(/<title>[^<]+\S[^<]*<\/title>/i)),'missing title')
  require(values(meta,'name','description','content').some(v=>v?.trim()),'missing meta description')
- require(/<h1\b[^>]*>\s*[^<]+<\/h1>/i.test(html),'missing crawlable H1')
+ require(Boolean(html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1].replace(/<[^>]*>/g,'').trim()),'missing crawlable H1')
  require(!indexBlocked(robotsHeader)&&!meta.some(m=>/^(robots|googlebot|bingbot|oai-searchbot|perplexitybot)$/i.test(m.name??'')&&indexBlocked(m.content??'')),'public page has noindex')
  for(const [lang,path] of [['en',p.en],['ko',p.ko],['x-default',p.en]]){
   require(eq(links.filter(x=>x.rel==='alternate'&&x.hreflang===lang).map(x=>x.href),[url(path)]),'incorrect hreflang '+lang)

@@ -45,8 +45,8 @@ export function buildSearchPages(outDir=join(root,'dist')){
  for(const p of pages)for(const lang of ['en','ko']){
   const path=pathFor(p.slug,lang),dir=join(outDir,path.slice(1));mkdirSync(dir,{recursive:true});writeFileSync(join(dir,'index.html'),render(p,lang));locations.push(domain+path)
  }
- // Initial customer HTML includes a visible, accessible overview when the SPA
- // has not mounted. React replaces this fallback with the full customer UI.
+ // Initial customer HTML mirrors the hero before the SPA mounts; the
+ // accessible overview remains below the first viewport.
  for(const [folder,lang] of [['','en'],['en','en'],['ko','ko']]){
   const file=join(outDir,folder,'index.html')
   let source
@@ -55,7 +55,21 @@ export function buildSearchPages(outDir=join(root,'dist')){
   const intro=lang==='ko'?'인천공항 픽업 및 샌딩, 기업 VIP 의전, 맞춤 이동 일정을 요청하세요. 운영팀이 예약 요청을 검토한 후 확정 안내를 제공합니다.':'Request private airport transfers, executive transportation and chauffeur-driven itineraries in South Korea. Our team reviews each reservation request before confirmation.'
   const links=pages.map(p=>'<li><a href="'+pathFor(p.slug,lang)+'">'+esc(p[lang].title)+'</a></li>').join('')
   const journal='/'+(lang==='ko'?'ko/':'')+'journal/'
-  const fallback='<div id="root"><main data-search-fallback style="max-width:800px;margin:0 auto;padding:40px 24px;color:#e9eae7;background:#101211;line-height:1.7;min-height:100vh;overflow:auto"><h1>'+esc(title)+'</h1><p>'+esc(intro)+'</p><h2>'+locale[lang].services+'</h2><ul>'+links+'</ul><h2>'+locale[lang].fleet+'</h2><p>'+esc(vehicles.map(v=>v.name).join(' · '))+'</p><nav><a href="'+journal+'">Journal</a> · <a href="/'+(lang==='ko'?'en':'ko')+'/" lang="'+(lang==='ko'?'en':'ko')+'">'+locale[lang].language+'</a></nav></main></div>'
+  const ko=lang==='ko'
+  const home='/'+lang+'/'
+  const other='/'+(ko?'en':'ko')+'/'
+  // The initial HTML uses the live Hero's existing styles and first image.
+  // Keep crawlable information below the fold and usable without JavaScript.
+  const arrow='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg>'
+  const globe='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20"/></svg>'
+  const menu='<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>'
+  const fallback='<div id="root"><div data-search-fallback>'+
+   '<header class="site-header"><a class="brand" href="'+home+'" aria-label="Chauffeur home"><img class="brand-mark" src="/media/brand/logo_brand.webp" alt="" width="38" height="38"><span class="brand-lockup"><span class="brand-wordmark">CHAUFFEUR</span><small class="brand-byline">Team of Premium Chauffeur Service</small></span></a>'+
+   '<nav class="desktop-nav" aria-label="Main navigation"><a href="#initial-fleet">'+(ko?'차량 안내':'The collection')+'</a><a href="#initial-services">'+(ko?'서비스 안내':'Our services')+'</a><a href="#reservation">'+(ko?'예약하기':'Your journey')+'</a><a href="mailto:topcs2026@gmail.com">'+(ko?'문의하기':'Concierge')+' ↗</a></nav>'+
+   '<div class="header-actions"><a class="language language-switcher" href="'+other+'" aria-label="'+(ko?'영어로 전환':'Switch to Korean')+'">'+globe+' '+lang.toUpperCase()+'</a><a class="icon-button mobile-menu-toggle" href="#initial-services" aria-label="'+(ko?'서비스 안내':'Explore services')+'">'+menu+'</a></div></header>'+
+   '<main class="journey-scroll initial-journey-scroll" aria-label="Chauffeur experience"><section id="welcome" class="hero-track" aria-label="Welcome to Chauffeur"><div class="hero-stage"><div class="hero-backdrop" aria-hidden="true"><div class="hero-backdrop-track"><div class="hero-backdrop-slide"><img src="/media/hero/bg_005.png" alt="" fetchpriority="high" class="hero-backdrop-img"></div></div><div class="hero-backdrop-overlay"></div></div>'+
+   '<div class="hero-heading"><h1>Premium<br />Chauffeur Service</h1><p class="hero-subtitle">'+(ko?'비즈니스와 개인 일정에 맞춘':'A discreet, safe, and refined travel experience')+'<br class="hero-subtitle-break" /> '+(ko?'안전하고 품격 있는 의전 서비스.':'for business and personal occasions.')+'</p><a class="hero-book-link" href="#reservation"><span>'+ (ko?'예약하기':'Book Now')+'</span>'+arrow+'</a></div></div></section>'+
+   '<section class="initial-search-overview" id="reservation"><h2>'+esc(title)+'</h2><p>'+esc(intro)+'</p><h3 id="initial-services">'+locale[lang].services+'</h3><ul>'+links+'</ul><h3 id="initial-fleet">'+locale[lang].fleet+'</h3><p>'+esc(vehicles.map(v=>v.name).join(' · '))+'</p><nav><a href="mailto:topcs2026@gmail.com">'+locale[lang].contact+'</a> · <a href="'+journal+'">Journal</a> · <a href="'+other+'" lang="'+(ko?'en':'ko')+'">'+locale[lang].language+'</a></nav></section></main></div></div>'
   let next=source.replace('<div id="root"></div>',fallback)
   // The English alias and root share the same canonical graph; Korean has its own page node.
   if(!next.includes('data-public-schema')&&next.includes('</head>')){

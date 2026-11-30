@@ -11770,3 +11770,14 @@ h3 {
   background: #f4f5f7;
   box-shadow: 0 0 10px rgba(244, 245, 247, 0.55);
 }
+
+/* Build-time first paint uses the live hero layout, not a separate SEO screen. */
+[data-search-fallback] .initial-journey-scroll { scroll-snap-type: none; }
+[data-search-fallback] .brand,
+[data-search-fallback] .hero-book-link,
+[data-search-fallback] .header-actions a { text-decoration: none; }
+[data-search-fallback] .desktop-nav a { color:#9ba3b0; padding:10px 0; font-size:12px; display:flex; gap:5px; align-items:center; text-decoration:none; }
+[data-search-fallback] .desktop-nav a:hover { color:#e9eef7; }
+[data-search-fallback] .initial-search-overview { max-width:800px; margin:0 auto; padding:calc(var(--header) + 24px) var(--gutter) 40px; color:#e9eae7; line-height:1.7; min-height:100dvh; }
+[data-search-fallback] .initial-search-overview a { color:inherit; }
+@media (min-width:1001px) and (max-width:1150px) { [data-search-fallback] a.language-switcher { display:flex; flex-shrink:0; white-space:nowrap; } }
