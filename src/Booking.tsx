@@ -377,7 +377,7 @@ export default function Booking({
     switch (vehicleId) {
       case 'staria': return 'Staria'
       case 'carnival_limousine': return 'Carnival'
-      case 'g90': return 'Genesis G90'
+      case 'g90': return 'Genesis G90L'
       case 'sprinter_319':
       case 'sprinter_519': return 'Sprinter'
       default: return catalog.vehicles.find((item) => item.id === vehicleId)?.name ?? 'Vehicle'

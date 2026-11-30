@@ -1,6 +1,6 @@
 # Fleet vehicle image folders
 
-Fleet supports four vehicles: Genesis G90, Kia Carnival Hi Limousine, Hyundai
+Fleet supports four vehicles: Genesis G90L, Kia Carnival Hi Limousine, Hyundai
 Staria and Mercedes-Benz Sprinter 319. Each vehicle has its own cutout and two
 interior photo slots. Images go in these directories:
 

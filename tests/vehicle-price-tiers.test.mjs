@@ -7,7 +7,7 @@ const root = resolve(import.meta.dirname, '..')
 const catalog = JSON.parse(readFileSync(join(root, 'src/catalog.json'), 'utf8'))
 const vehicle = (id) => catalog.vehicles.find((item) => item.id === id)
 
-test('Mercedes Sprinter 319 and Genesis G90 use the same premium surcharge', () => {
+test('Mercedes Sprinter 319 and Genesis G90L use the same premium surcharge', () => {
   assert.ok(vehicle('g90'))
   assert.ok(vehicle('sprinter_319'))
   assert.equal(vehicle('g90').surcharge, 100000)

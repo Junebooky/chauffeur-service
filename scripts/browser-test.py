@@ -132,12 +132,12 @@ with tempfile.TemporaryDirectory(prefix='chauffeur-browser-') as tmp:
                 passed('Editing a selected location requires confirming a new suggestion')
                 page.get_by_label('Flight number', exact=False).fill('KE 902')
                 page.get_by_role('button', name='Continue your journey', exact=True).click()
-                expect(page.locator('.fleet-stage').get_by_role('button', name='Genesis G90', exact=False)).to_be_visible()
+                expect(page.locator('.fleet-stage').get_by_role('button', name='Genesis G90L', exact=False)).to_be_visible()
                 fleet = page.get_by_role('region', name='Interactive vehicle selection')
                 fleet.focus()
                 page.keyboard.press('ArrowRight')
                 page.keyboard.press('ArrowRight')
-                expect(page.locator('.fleet-stage').get_by_role('button', name='Genesis G90', exact=False)).to_have_attribute('aria-pressed', 'true')
+                expect(page.locator('.fleet-stage').get_by_role('button', name='Genesis G90L', exact=False)).to_have_attribute('aria-pressed', 'true')
                 page.keyboard.press('Home')
                 expect(page.locator('.fleet-stage').get_by_role('button', name='Staria Lounge Limousine Hybrid', exact=False)).to_have_attribute('aria-pressed', 'true')
                 fleet.get_by_role('button', name='Next vehicle', exact=True).click()
@@ -145,7 +145,7 @@ with tempfile.TemporaryDirectory(prefix='chauffeur-browser-') as tmp:
                 page.wait_for_timeout(700)
                 page.screenshot(path=str(OUT / 'desktop-vehicle-carousel.png'))
                 passed('Convex vehicle carousel changes selection using keyboard and arrow controls')
-                page.get_by_role('button', name='Select Genesis G90 (03)', exact=True).click()
+                page.get_by_role('button', name='Select Genesis G90L (03)', exact=True).click()
                 page.get_by_role('switch', name='Child Safety Seat', exact=False).click()
                 page.get_by_role('switch', name='Fluent English Chauffeur', exact=False).click()
                 expect(page.locator('.summary-total strong')).to_have_text('₩420,000')
@@ -261,7 +261,7 @@ with tempfile.TemporaryDirectory(prefix='chauffeur-browser-') as tmp:
                     expect(daily.locator('.fleet-selected-meta')).to_contain_text('6 guests')
                     expect(daily.locator('.summary-total strong')).to_have_text('₩990,000')
                     daily.locator('.daily-vehicle-day').nth(1).click()
-                    daily.get_by_role('button', name='Select Genesis G90 (03)', exact=True).click()
+                    daily.get_by_role('button', name='Select Genesis G90L (03)', exact=True).click()
                     daily.locator('.daily-vehicle-day').nth(2).click()
                     daily.get_by_role('button', name='Select Mercedes Sprinter 519 (05)', exact=True).click()
                     expect(daily.locator('.fleet-selected-meta')).to_contain_text('9 guests')
@@ -269,7 +269,7 @@ with tempfile.TemporaryDirectory(prefix='chauffeur-browser-') as tmp:
                     expect(daily.locator('.summary-total strong')).to_have_text('₩840,000')
                     daily.get_by_label('Choose a vehicle by date', exact=True).check()
                     expect(daily.locator('.daily-vehicle-day').nth(0)).to_contain_text('Mercedes Sprinter 319')
-                    expect(daily.locator('.daily-vehicle-day').nth(1)).to_contain_text('Genesis G90')
+                    expect(daily.locator('.daily-vehicle-day').nth(1)).to_contain_text('Genesis G90L')
                     expect(daily.locator('.daily-vehicle-day').nth(2)).to_contain_text('Mercedes Sprinter 519')
                     expect(daily.locator('.summary-total')).to_contain_text('TAX excluded')
                     daily.locator('.booking-fields').evaluate('(e) => e.scrollTop = 0')
@@ -295,7 +295,7 @@ with tempfile.TemporaryDirectory(prefix='chauffeur-browser-') as tmp:
                     result = response.value.json()
                     assert result['total'] == 1270000
                     assert result['taxIncluded'] is False
-                    assert [day['vehicle'] for day in result['journeys']] == ['Mercedes Sprinter 319', 'Genesis G90', 'Mercedes Sprinter 519']
+                    assert [day['vehicle'] for day in result['journeys']] == ['Mercedes Sprinter 319', 'Genesis G90L', 'Mercedes Sprinter 519']
                     expect(daily.locator('.success-details')).to_contain_text('TAX excluded')
                     expect(daily.locator('.success-details')).to_contain_text('Mercedes Sprinter 519')
                     with daily.expect_download() as download:

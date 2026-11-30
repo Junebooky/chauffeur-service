@@ -137,7 +137,7 @@ test('reservation step 1 orders Flight number last, supports editable time, and 
 
 test('fleet cards show clear and consistent vehicle descriptions', () => {
   const fleet = readFileSync(join(root, 'src/FleetSection.tsx'), 'utf8')
-  assert.match(fleet, /name: 'Genesis G90',\s*subName: 'Flagship Sedan'/)
+  assert.match(fleet, /name: 'Genesis G90L',\s*subName: 'Flagship Sedan'/)
   assert.match(fleet, /name: 'Carnival',\s*subName: 'Hi-Limousine'/)
   assert.match(fleet, /name: 'Staria',\s*subName: 'Limousine'/)
   assert.match(fleet, /name: 'Mercedes-Benz Sprinter',\s*subName: 'Executive Van'/)

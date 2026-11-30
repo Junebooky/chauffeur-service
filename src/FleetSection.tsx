@@ -61,7 +61,7 @@ const FLEET_DATA: VehicleInfo[] = [
   {
     id: 'g90',
     catalogId: 'g90',
-    name: 'Genesis G90',
+    name: 'Genesis G90L',
     subName: 'Flagship Sedan',
     brand: 'Genesis',
     classBadge: 'FLAGSHIP LUXURY SEDAN',
@@ -302,7 +302,7 @@ export default function FleetSection({ goTo, onSelectVehicle }: FleetSectionProp
 
   // Active stage index on the showroom carousel track:
   // 0: Overview (4 cars together)
-  // 1: Genesis G90
+  // 1: Genesis G90L
   // 2: Kia Carnival Hi Limousine
   // 3: Hyundai Staria
   // 4: Mercedes-Benz Sprinter
@@ -603,7 +603,7 @@ export default function FleetSection({ goTo, onSelectVehicle }: FleetSectionProp
       {/* =========================================================================
           SHOWROOM HORIZONTAL CAROUSEL VIEWPORT & SLIDE PUSH TRACK
           Slide 0: Overview (4 cars parked together + header + next button)
-          Slide 1: Genesis G90 (side profile + details + right view tabs)
+          Slide 1: Genesis G90L (side profile + details + right view tabs)
           Slide 2: Kia Carnival Hi Limousine
           Slide 3: Hyundai Staria Lounge Limousine
           Slide 4: Mercedes-Benz Sprinter

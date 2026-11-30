@@ -429,7 +429,7 @@ test('prices every daily vehicle and extra without treating pending requests as 
       result.data.journeys.map((day) => [day.date, day.vehicle, day.total]),
       [
         ['2026-11-10', 'Staria Limousine', 410000],
-        ['2026-11-11', 'Genesis G90', 510000],
+        ['2026-11-11', 'Genesis G90L', 510000],
       ],
     )
     assert.deepEqual((await post(body, key)).data, result.data)
@@ -564,7 +564,7 @@ test('supports non-consecutive dates with custom times and vehicles, calculating
     assert.equal(day2Staria.available, true)
   }))
 
-test('uses G90-matched Sprinter 319 pricing and excludes TAX for mixed daily journeys', () =>
+test('uses G90L-matched Sprinter 319 pricing and excludes TAX for mixed daily journeys', () =>
   withServer(async ({ post }) => {
     for (const [vehicle, total] of [
       ['sprinter_319', 380000],

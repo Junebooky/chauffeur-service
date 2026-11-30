@@ -32,7 +32,7 @@ test('Pricing Plans presents only the three requested services with their existi
 
 test('both vehicle groups show both regional rates from the shared engine', () => {
   assert.match(pricing, /Carnival · Staria/)
-  assert.match(pricing, /Genesis G90 · Mercedes-Benz Sprinter/)
+  assert.match(pricing, /Genesis G90L · Mercedes-Benz Sprinter/)
   assert.match(pricing, /PRICE_TIERS\.map/)
   assert.match(pricing, /SERVICE_REGIONS\[plan.serviceId!\]\.map/)
   assert.match(pricing, /regionalRate\(plan.serviceId, region, tier.representativeVehicleId\)/)

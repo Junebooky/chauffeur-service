@@ -26,7 +26,7 @@ const PRICE_TIERS = [
   },
   {
     id: 'premium',
-    label: 'Genesis G90 · Mercedes-Benz Sprinter',
+    label: 'Genesis G90L · Mercedes-Benz Sprinter',
     category: 'PREMIUM FLEET',
     representativeVehicleId: 'g90',
   },

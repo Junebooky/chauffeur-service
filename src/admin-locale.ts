@@ -7,7 +7,7 @@ export const serviceKo = (id:string|null|undefined) =>
   ({ airport:'픽업 서비스', pickup:'픽업 서비스', hourly:'시간제 서비스',
      day:'일정 서비스', schedule:'일정 서비스' } as Record<string,string>)[id??''] || '맞춤 이동 서비스'
 export const vehicleKo = (id:string|null|undefined) =>
-  ({g90:'제네시스 G90',staria:'스타리아',carnival_limousine:'카니발 하이리무진',
+  ({g90:'제네시스 G90L',staria:'스타리아',carnival_limousine:'카니발 하이리무진',
   sprinter_319:'벤츠 스프린터 319',sprinter_519:'벤츠 스프린터 519',
   s580:'벤츠 S클래스'} as Record<string,string>)[id??''] || id || '차량 유형 확인 중'
 export const moneyKo = (value:number|null|undefined) => value==null

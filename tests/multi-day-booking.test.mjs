@@ -130,7 +130,7 @@ test('server preserves independent daily pick-up, destination and vehicle in res
     assert.match(first.data.journeys[1].pickup, /Sowol-ro/)
     assert.match(first.data.journeys[1].destination, /Yeongdong-daero/)
     assert.equal(first.data.journeys[0].vehicle, 'Staria Limousine')
-    assert.equal(first.data.journeys[1].vehicle, 'Genesis G90')
+    assert.equal(first.data.journeys[1].vehicle, 'Genesis G90L')
     const replay = await post(original, key)
     assert.equal(replay.status, 200)
     assert.deepEqual(replay.data, first.data)
