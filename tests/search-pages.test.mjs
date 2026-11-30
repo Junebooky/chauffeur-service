@@ -39,8 +39,8 @@ test('initial HTML exposes useful public navigation before React mounts',()=>{
   }
   buildSearchPages(dir)
   const en=readFileSync(join(dir,'en/index.html'),'utf8'),ko=readFileSync(join(dir,'ko/index.html'),'utf8')
-  assert.match(en,/<h1>Premium<br \/>Chauffeur Service<\/h1>/)
-  assert.match(ko,/<h1>Premium<br \/>Chauffeur Service<\/h1>/)
+  assert.match(en,/<h1>Premium<br \/> Chauffeur Service<\/h1>/)
+  assert.match(ko,/<h1>Premium<br \/> Chauffeur Service<\/h1>/)
   assert.match(en,/<h2>JP Chauffeur Korea \| Private Chauffeur Service in Seoul<\/h2>/)
   assert.match(ko,/<h2>JP Chauffeur Korea \| 프리미엄 의전 차량 서비스<\/h2>/)
   for(const html of [en,ko]){
