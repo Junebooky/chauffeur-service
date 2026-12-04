@@ -71,13 +71,14 @@ test('dropdown and address popups respond to visualViewport scroll and clamp to 
   }
 })
 
-test('mobile optimization stylesheet covers touch targets, snap disabling, inputs, Fleet, and footer', () => {
+test('mobile optimization stylesheet covers touch targets, booking-aware snap, inputs, Fleet, and footer', () => {
   const css = read('src/styles.css')
   const mobileLayer = css.slice(css.indexOf('/* === MOBILE OPTIMIZATION LAYER === */'))
   assert.ok(mobileLayer.length > 0, 'Missing mobile optimization CSS section')
   assert.match(mobileLayer, /scroll-padding-top:\s*calc\(var\(--header\) \+ env\(safe-area-inset-top, 0px\)\)/)
   assert.match(mobileLayer, /@media \(pointer: coarse\) \{[\s\S]*?--target-size:\s*44px;/)
-  assert.match(mobileLayer, /@media \(max-width: 1023px\) \{[\s\S]*?\.journey-scroll \{\s*scroll-snap-type:\s*none;/)
+  assert.match(mobileLayer, /@media \(max-width: 1023px\) \{[\s\S]*?\.journey-scroll \{[\s\S]*?scroll-padding-top:\s*0;\s*scroll-snap-type:\s*y mandatory;/)
+  assert.match(mobileLayer, /\.journey-scroll:has\(#reservation\.booking-glass-open\)\s*\{\s*scroll-snap-type:\s*none;/)
   assert.match(mobileLayer, /\.booking-cta-pill\.fleet-right-tab-btn \{\s*min-width:\s*0;/)
   assert.match(mobileLayer, /\.fleet-bottom-dock \{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0, 1fr\);/)
   assert.match(mobileLayer, /\.booking-glass-stage\.is-expanded \.field input,[\s\S]*?font-size:\s*16px !important;/)

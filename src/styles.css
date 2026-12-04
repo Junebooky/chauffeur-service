@@ -11091,6 +11091,14 @@ h3 {
 
 @media (max-width: 1023px) {
   .journey-scroll {
+    /* Chapters already reserve header space; snap to the actual section edge. */
+    scroll-padding-top: 0;
+    scroll-snap-type: y mandatory;
+  }
+
+  /* An expanded booking is a long form, not a presentation slide. Allow
+     native scrolling and keyboard focus without snapping back to its start. */
+  .journey-scroll:has(#reservation.booking-glass-open) {
     scroll-snap-type: none;
   }
 

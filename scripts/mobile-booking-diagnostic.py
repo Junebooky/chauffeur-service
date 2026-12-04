@@ -68,9 +68,18 @@ def audit(browser, label, lang, legacy=False, width=390, height=844):
     try:
         page.goto(BASE+'/'+lang+'/',wait_until='domcontentloaded')
         expect(page.locator('[data-search-fallback]')).to_have_count(0)
+        root=page.locator('.journey-scroll')
+        expect(root).to_have_css('scroll-snap-type','y mandatory')
+        expect(root).to_have_css('scroll-padding-top','0px')
+        # Native scrolling should settle at the next chapter, not mid-page.
+        root.evaluate("el => el.scrollTo({top: el.querySelector('#collection').offsetTop - 20, behavior: 'instant'})")
+        page.wait_for_function("""() => {const r=document.querySelector('.journey-scroll');return Math.abs(r.scrollTop-r.querySelector('#collection').offsetTop)<3}""")
+        root.evaluate("el => el.scrollTo({top:0,behavior:'instant'})")
+        page.wait_for_function("() => document.querySelector('.journey-scroll').scrollTop < 3")
         page.locator('.hero-book-link').tap()
         page.locator('.booking-glass-trigger').tap()
         expect(page.locator('.booking-panel')).to_be_visible()
+        expect(root).to_have_css('scroll-snap-type','none')
         check_layout('schedule')
         next_month=page.locator('.calendar-heading button').last
         month=page.locator('.calendar-heading').inner_text()
