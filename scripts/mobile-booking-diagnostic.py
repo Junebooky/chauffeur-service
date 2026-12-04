@@ -52,6 +52,18 @@ def audit(browser, label, lang, legacy=False, width=390, height=844):
             a.left>=-1 && a.right<=innerWidth+1;
         }"""), 'Close overlaps booking content: '+stage
         assert page.locator('.booking-panel').evaluate("el => el.scrollWidth<=el.clientWidth+2"), 'Booking panel horizontal overflow: '+stage
+        actions=page.locator('.booking-outer-buttons')
+        if stage in ('vehicle','details'):
+            actions.scroll_into_view_if_needed()
+            assert actions.evaluate("""el => {
+              const back=el.querySelector('.booking-back-btn'), next=el.querySelector('button[type=submit]');
+              if(!back || !next)return false;
+              const a=back.getBoundingClientRect(),b=next.getBoundingClientRect();
+              return Math.abs(a.top-b.top)<=1 && Math.abs(a.bottom-b.bottom)<=1 &&
+                a.right+5<=b.left && a.height>=44 && b.height>=44 &&
+                a.left>=-1 && b.right<=innerWidth+1 &&
+                back.scrollWidth<=back.clientWidth+2 && next.scrollWidth<=next.clientWidth+2;
+            }"""), 'Mobile action buttons not in one accessible row: '+stage
 
     try:
         page.goto(BASE+'/'+lang+'/',wait_until='domcontentloaded')

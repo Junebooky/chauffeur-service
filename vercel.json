@@ -89,7 +89,8 @@
       "feature/pricing-overtime-disclosure": false,
       "feature/booking-overtime-disclosure": false,
       "feature/booking-pricing-policy-snapshot": false,
-      "feature/mobile-layout-policy-reconfirmation": false
+      "feature/mobile-layout-policy-reconfirmation": false,
+      "feature/mobile-actions-overtime-preview": false
     }
   },
   "headers": [

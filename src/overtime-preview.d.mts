@@ -1,0 +1,3 @@
+export type PreviewInput={policy:unknown;dayIndex:number;journey:{date:string;time:string;vehicle:string;service:string};actualStart:string;actualEnd:string;distanceKm:number|null;mileageApplies:boolean|null}
+export type PreviewResult={ok:false;reason:string}|{ok:true;bands:{start:string;end:string;perHour:number;minutes:number;amountNumerator:number;estimate:number}[];includedMinutes:number;unpricedMinutes:number;excessKm:number|null;mileageEstimate:number|null;knownEstimate:number;estimate:number|null;unresolved:string[];policyVersion:string}
+export function overtimePreview(input:PreviewInput):PreviewResult

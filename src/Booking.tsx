@@ -2095,7 +2095,7 @@ export default function Booking({
                 </button>
               </div>
             )}
-            <div className={`booking-outer-buttons ${step === 2 ? 'is-details-actions' : ''}`}>
+            <div className={`booking-outer-buttons ${step === 2 ? 'is-details-actions' : ''} ${step > 0 || dailyScheduleOpen ? 'has-back' : ''}`}>
               {(step > 0 || (step === 0 && dailyScheduleOpen)) && (
                 <ReservationButton
                   type="button"

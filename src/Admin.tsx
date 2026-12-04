@@ -3,6 +3,7 @@ import type { FormEvent, ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ClipboardList, Copy, FileText, LayoutDashboard, LogOut, Mail, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 import AdminSchedule from './AdminSchedule'
 import AdminPricingReconfirmation from './AdminPricingReconfirmation'
+import AdminOvertimePreview from './AdminOvertimePreview'
 import { bookingOptionLabels } from './booking-options.mjs'
 import { additionalPolicyRows, additionalPolicyStatus } from './additional-pricing-policy.mjs'
 import { documentCopy } from './i18n/document-copy.mjs'
@@ -361,6 +362,7 @@ export default function Admin(){
                     {revision&&<p className="admin-ko-caption">재확인 기록 · {revision.recordedAt?dateKo(revision.recordedAt):''} · {revision.channel==='email'?'이메일':revision.channel==='messenger'?'메신저':'전화'} · {revision.evidence}</p>}
                     {canRevise&&(policyStatus==='changed'||(policyStatus==='saved'&&savedRates?.acknowledged===false))&&<AdminPricingReconfirmation key={current.id+current.updated_at} busy={pending} load={async()=> (await api('POST',{action:'pricing_reconfirmation_preview',reservation_id:current.id})).data} record={body=>mutate({action:'pricing_reconfirmation_record',reservation_id:current.id,...body},'고객 재확인 기록을 저장했어요. 확정 메일을 미리보기한 뒤 예약을 확정해 주세요.')}/>}
                   </section>
+                  {canEdit&&policyStatus==='saved'&&savedRates?.acknowledged&&days.length>0&&<section className="admin-section"><h3>운행 추가요금</h3><AdminOvertimePreview key={current.id+current.updated_at} policy={additionalPolicy} days={policyDays.map((d,i)=>({...d,id:days[i].id}))}/></section>}
                   {operatorNotice&&<section className="admin-section"><h3><Mail size={16}/> 회사 접수 이메일</h3><div className="admin-money"><span>예약 접수 알림</span><strong>{deliveryLabels[operatorNotice.status]}</strong></div>
                     {operatorNotice.status==='sending'&&<p className="admin-ko-caption">중복 발송을 막기 위해 보낸 메일부터 확인해 주세요.</p>}
                     {canEdit&&['pending','failed'].includes(operatorNotice.status)&&<button type="button" className="admin-secondary" disabled={pending} onClick={()=>void retryOperator()}>접수 이메일 보내기</button>}

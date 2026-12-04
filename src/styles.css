@@ -11627,9 +11627,7 @@ h3 {
     line-height: 1.25;
   }
 
-  .booking-outer-buttons:not(.is-details-actions) .booking-back-btn {
-    order: 2;
-  }
+  /* Keep Back before the primary action on touch screens. */
 
   .site-footer {
     flex-direction: column;
@@ -11822,5 +11820,35 @@ h3 {
   }
   #reservation .booking-glass-stage.is-expanded .booking-glass-close + .booking-glass-content .schedule-date-col {
     padding-top: 0;
+  }
+}
+
+/* The same action row is used for Daily Schedule, Vehicle and Guest Details.
+   A lone first-step action still fills the available width. */
+@media (max-width: 960px) {
+  #reservation .booking-outer-buttons.has-back {
+    display: grid;
+    grid-template-columns: minmax(84px, 0.42fr) minmax(0, 1fr);
+    width: min(680px, 100%);
+    gap: 9px;
+    align-items: stretch;
+  }
+  #reservation .booking-outer-buttons.has-back > button {
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    height: auto;
+    padding: 11px 10px;
+    gap: 6px;
+    font-size: 12px;
+    line-height: 1.25;
+    white-space: normal;
+    justify-content: center;
+  }
+  #reservation .booking-outer-buttons.has-back > .booking-back-btn {
+    order: 0;
+  }
+  #reservation .booking-outer-buttons.has-back > button svg {
+    flex-shrink: 0;
   }
 }
