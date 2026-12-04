@@ -193,7 +193,7 @@ test('confirmation snapshot migration preserves locale, original policy and rest
 })
 
 test('compact continuous journey ledger retains every day, flight, stop and address with one rate reference',()=>{
- const journeys=Array.from({length:7},(_,i)=>({...sample.journeys[0],date:'2027-01-0'+(i+1),pickup:'Full address '+i,pickupPlace:{name:'Hotel '+i},flight:'KE'+i,stops:[{location:'Stop <'+i+'>'}],total:300000}))
+ const journeys=Array.from({length:7},(_,i)=>({...sample.journeys[0],date:'2027-01-0'+(i+1),pickup:'Full address '+i,pickupPlace:{name:'Hotel '+i,address:'Verified address '+i},flight:'KE'+i,stops:[{location:'Stop <'+i+'>'}],total:300000}))
  const snapshot={...sample,journeys,total:2100000,additionalPricingPolicy:captureAdditionalPricingPolicy(journeys,'overtime-v1')}
  const mail=buildCustomerConfirmation(snapshot)
  assert.match(mail.html,/JOURNEY DETAILS/)
@@ -204,6 +204,7 @@ test('compact continuous journey ledger retains every day, flight, stop and addr
  for(let i=0;i<7;i++){
   assert.ok(mail.html.includes('DAY 0'+(i+1)))
   assert.ok(mail.html.includes('Full address '+i))
+  assert.ok(mail.html.includes('Verified address '+i))
   assert.ok(mail.html.includes('KE'+i))
   assert.ok(mail.html.includes('Stop &lt;'+i+'&gt;'))
   assert.ok(mail.text.includes('KE'+i))

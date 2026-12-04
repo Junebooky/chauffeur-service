@@ -6,7 +6,6 @@ import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
 // The admin email is private: only the server reads the recipient address.
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import catalog from '../src/catalog.json' with { type: 'json' }
 import nodemailer from 'nodemailer'
 
 const EMAIL_HEADER_BG_PATH = resolve(import.meta.dirname, 'assets/email-header-bg.jpg')

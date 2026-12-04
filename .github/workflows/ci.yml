@@ -32,6 +32,10 @@ jobs:
         run: python3 scripts/customer-locale-browser.py
       - name: Mobile touch booking diagnostic (no real API calls)
         run: python3 scripts/mobile-booking-diagnostic.py
+      - name: Customer email responsive fixtures (no mail sent)
+        run: |
+          node scripts/render-customer-email-fixtures.mjs
+          python3 scripts/customer-email-browser.py
       - name: Upload locale screenshots
         if: always()
         uses: actions/upload-artifact@v4

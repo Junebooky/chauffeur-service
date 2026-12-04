@@ -20,7 +20,11 @@ const dateOf=(locale,date)=>{
 const background='https://www.jpchauffeurkorea.com/media/reservation/bg_reservation.png'
 const dayNumber=i=>String(i+1).padStart(2,'0')
 function locations(day){
- const place=(label,raw,metadata)=>({label,name:metadata?.name||raw||metadata?.address||'',address:raw||metadata?.address||''})
+ const place=(label,raw,metadata)=>{
+  const name=metadata?.name||raw||metadata?.address||''
+  const address=[...new Set([raw,metadata?.address].filter(v=>v&&v!==name))].join(' · ')
+  return {label,name,address}
+ }
  return [place('Pick-up',day.pickup,day.pickupPlace),
   ...(Array.isArray(day.stops)?day.stops:[]).map(s=>typeof s==='string'?place('Via',s):place('Via',s?.location,s?.place)),
   place('Drop-off',day.destination,day.destinationPlace)]
@@ -43,7 +47,6 @@ function serviceLabel(day,t){
 }
 function itinerary(days,t,locale,declined){
  const compact=days.length>=3
- const dateTime=d=>dateOf(locale,d.date)+' · '+String(d.time||'').slice(0,5)+' KST'
  const route=d=>'<div style="background:'+P.route+';padding:9px 10px 3px">'+routeMarkup(d,t)+'</div>'
  const daily=d=>declined?'': '<tr><td colspan="2" style="background:'+P.label+';padding:9px 10px;border-top:1px solid '+P.line+'">'+table('<tr><td style="font-size:11px;color:'+P.muted+'">'+esc(t('Daily total'))+'</td><td align="right" style="font-size:14px;color:'+P.ink+'">'+esc(money(d.total))+'</td></tr>')+'</td></tr>'
  if(!compact)return days.map((d,i)=>table(
