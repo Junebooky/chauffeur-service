@@ -3,6 +3,8 @@ import type { FormEvent, ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ClipboardList, Copy, FileText, LayoutDashboard, LogOut, Mail, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 import AdminSchedule from './AdminSchedule'
 import { bookingOptionLabels } from './booking-options.mjs'
+import { additionalPolicyRows, additionalPolicyStatus } from './additional-pricing-policy.mjs'
+import { documentCopy } from './i18n/document-copy.mjs'
 import AdminMail from './AdminMail'
 import AdminContent from './AdminContent'
 import { AdminNotes, EditContact, EditJourney, dispatchSummary } from './AdminBookingTools'
@@ -18,7 +20,7 @@ type Reservation = {
   id:string; reference:string;customer_name:string;customer_email:string;customer_phone:string;
   status:string;customer_type:string;quoted_total:number|null;quote_required:boolean;created_at:string;tax_included:boolean|null;
   contact_method:string;messenger_contact:string|null; company_name:string|null;updated_at:string;internal_note:string|null;
-  options?: string[]; request_payload?: {options?: string[]};
+  options?: string[]; request_payload?: {options?: string[]; additionalPricingPolicy?: unknown};
 }
 type Journey = {
   id:string;reservation_id:string;position:number;service_date:string;pickup_time:string;
@@ -218,6 +220,10 @@ export default function Admin(){
   const delivery=(snapshot?.deliveries||[]).find(d=>d.reservation_id===selectedId)
   const operatorNotice=(snapshot?.notifications||[]).find(d=>d.reservation_id===selectedId)
   const pricingReady=!!current&&!current.quote_required&&current.tax_included!=null&&current.quoted_total!=null&&days.length>0&&days.every(d=>Number.isSafeInteger(d.quoted_amount)&&Number(d.quoted_amount)>=0)&&days.reduce((sum,d)=>sum+Number(d.quoted_amount),0)===current.quoted_total
+  const additionalPolicy=current?.request_payload?.additionalPricingPolicy
+  const policyStatus=additionalPolicyStatus(additionalPolicy,days.map(day=>({vehicle:day.vehicle_class,service:day.service_code})))
+  const savedRates=additionalPolicyRows(additionalPolicy)
+  const policyBlocked=policyStatus==='changed'||policyStatus==='invalid'
   const canEdit=!!snapshot&&['owner','admin','operator'].includes(snapshot.role)
   const canRevise=canEdit&&!!current&&['requested','reviewing','quoted','awaiting_deposit'].includes(current.status)&&!delivery
   const selectBooking=async(id:string,keepFilter=false)=>{
@@ -250,6 +256,7 @@ export default function Admin(){
   ] as const
   const openPreview=async(readOnly=false,method=paymentMethod)=>{
     if(!current||!canEdit)return
+    if(!readOnly&&policyBlocked){setError('차량·서비스 변경으로 추가요금 조건 재확인이 필요해요. 기존 조건을 복원하거나 고객과 별도 변경 절차를 진행해 주세요.');return}
     if(!readOnly&&!pricingReady){setError('날짜별 최종 요금과 예약 총액을 먼저 확인해 주세요.');return}
     setPreviewPending(true);setError('');setPreview(null)
     try{
@@ -329,7 +336,7 @@ export default function Admin(){
                 <div className="admin-detail-scroll">
                   <section className="admin-section admin-ko-step"><span className="admin-ko-eyebrow">지금 할 일</span><h3>{current.status==='requested'?'새 예약이 도착했어요.':current.status==='confirmed'?'예약이 확정됐어요.':current.status==='completed'?'서비스가 완료됐어요.':'예약 진행 상태를 확인해 주세요.'}</h3>
                     <p className="admin-ko-caption">차량과 기사는 나중에 준비해도 괜찮아요. 먼저 예약을 확정하고 확인서를 보내 주세요.</p>
-                    {canEdit&&<div className="admin-ko-actions">{(nextActions[current.status]||[]).map(a=><button type="button" key={a.to} disabled={pending||previewPending||(a.to==='confirmed'&&!pricingReady)} className={'admin-action-'+a.style} title={a.to==='confirmed'&&!pricingReady?'날짜별 최종 요금과 총액을 확인해 주세요.':a.hint} onClick={()=>change(a.to)}>{pending||previewPending?'처리하고 있어요…':a.label}{a.style==='primary'&&<ArrowRight size={15}/>}</button>)}</div>}
+                    {canEdit&&<div className="admin-ko-actions">{(nextActions[current.status]||[]).map(a=><button type="button" key={a.to} disabled={pending||previewPending||(a.to==='confirmed'&&(!pricingReady||policyBlocked))} className={'admin-action-'+a.style} title={a.to==='confirmed'&&policyBlocked?'추가요금 정책 재확인이 필요해요.':a.to==='confirmed'&&!pricingReady?'날짜별 최종 요금과 총액을 확인해 주세요.':a.hint} onClick={()=>change(a.to)}>{pending||previewPending?'처리하고 있어요…':a.label}{a.style==='primary'&&<ArrowRight size={15}/>}</button>)}</div>}
                     {!canEdit&&<p className="admin-ko-caption">이 계정은 예약 변경 권한이 없어요.</p>}
                   </section>
                   <section className="admin-section"><h3>고객 정보</h3><div className="admin-info-grid"><div><small>예약자</small><strong>{current.customer_name}</strong></div><div><small>전화번호</small><strong>{current.customer_phone}</strong></div><div className="wide"><small>이메일</small><strong>{current.customer_email}</strong></div>{current.company_name&&<div className="wide"><small>기업명</small><strong>{current.company_name}</strong></div>}</div>{canRevise&&<EditContact key={current.id+current.updated_at} reservation={current} save={saveEdit} busy={pending}/>}</section>
@@ -339,6 +346,16 @@ export default function Admin(){
                     {canRevise&&<EditJourney key={d.id+current.updated_at} day={d} reservation={current} save={saveEdit} busy={pending}/>}
                   </div>)}</section>
                   <section className="admin-section"><h3>예약 요금</h3>{bookingOptionLabels(current.options??current.request_payload?.options??[],'ko').map(label=><div className="admin-money" key={label}><span>{label}</span><small>전 일정 · 선택됨</small></div>)}<div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
+                  <section className="admin-section"><h3>추가요금 정책</h3>
+                    {policyStatus==='missing'?<p className="admin-ko-caption">예약 당시 기록이 없어요. 현재 요금을 소급 적용하지 않으며 고객과 별도 확인이 필요해요.</p>:<>
+                      {policyBlocked&&<p className="admin-ko-caption" role="alert">기존 차량·서비스 조건과 다르거나 정책 기록을 확인할 수 없어요. 자동 확정을 차단했어요.</p>}
+                      {savedRates&&<><p className="admin-ko-caption">예약 당시 저장된 요금 · 부가세 별도 · {savedRates.acknowledged?'고객 확인 기록 있음':'고객 확인 기록 없음 — 별도 안내 필요'}</p>
+                        {savedRates.groups.map(group=><div key={group.label}><h4>{documentCopy('ko',group.label)}</h4>{group.rows.map(row=><div className="admin-money" key={row.label}><span>{row.label}</span><strong>{row.amount}{documentCopy('ko',row.unit)}</strong></div>)}</div>)}
+                        <div className="admin-money"><span>{savedRates.mileage.distance}km 초과분</span><strong>{savedRates.mileage.amount}/km</strong></div>
+                        {savedRates.unknown&&<p className="admin-ko-caption">그 외 차량은 별도 요금 확인이 필요해요.</p>}
+                      </>}
+                    </>}
+                  </section>
                   {operatorNotice&&<section className="admin-section"><h3><Mail size={16}/> 회사 접수 이메일</h3><div className="admin-money"><span>예약 접수 알림</span><strong>{deliveryLabels[operatorNotice.status]}</strong></div>
                     {operatorNotice.status==='sending'&&<p className="admin-ko-caption">중복 발송을 막기 위해 보낸 메일부터 확인해 주세요.</p>}
                     {canEdit&&['pending','failed'].includes(operatorNotice.status)&&<button type="button" className="admin-secondary" disabled={pending} onClick={()=>void retryOperator()}>접수 이메일 보내기</button>}

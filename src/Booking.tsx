@@ -41,6 +41,7 @@ import SectionEyebrow from './components/ui/SectionEyebrow'
 import ReservationButton from './components/ui/ReservationButton'
 import BookingCtaBeam from './components/ui/BookingCtaBeam'
 import OvertimeRates from './components/ui/OvertimeRates'
+import { ADDITIONAL_PRICING_VERSION } from './additional-pricing-policy.mjs'
 import {
   trackBookingEmailFallback,
   trackBookingLead,
@@ -834,6 +835,7 @@ export default function Booking({
           contactMethod,
           messengerContact: submittedMessengerContact,
           preferredLocale: locale,
+          additionalPricingVersion: ADDITIONAL_PRICING_VERSION,
           consent,
         }),
       })

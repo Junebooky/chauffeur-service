@@ -51,6 +51,7 @@ export const ko: Readonly<Record<string, string>> = {
   "Vehicle": "차량",
   "Choose a pick-up, plan your schedule, or tell us what you have in mind.": "공항 픽업부터 일정 의전, 맞춤 운행까지 필요한 서비스를 선택하세요.",
   "KRW · TAX excluded": "원화 · 부가세 별도",
+  "Pricing terms have changed. Please reload the page and review the additional rates.": "요금 정책이 변경되었습니다. 페이지를 새로고침한 후 추가요금을 확인해 주세요.",
   "Overtime & Mileage Rates": "초과시간 및 거리 요금",
   "Overtime and excess mileage charges may apply.": "초과시간 및 주행거리 요금이 별도로 발생할 수 있습니다.",
   "View additional rates": "추가요금 확인",

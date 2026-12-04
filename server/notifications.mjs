@@ -1,3 +1,4 @@
+import { additionalPolicyRows } from '../src/additional-pricing-policy.mjs'
 import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
 // Operator notification for saved (pending) booking requests.
@@ -82,6 +83,24 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     `${(day.stops || []).map((stop) => t('Stop') + ': ' + stop.location).join('\n')}\n` +
     `${readableMoney(day.total)}`
   ).join('\n\n')
+  const rates = additionalPolicyRows(details.additionalPricingPolicy)
+  const rateNotice = t('Additional charges are not included in the service total and may apply based on actual usage. Rates exclude tax.')
+  const acknowledgementNotice = !customer && rates && !rates.acknowledged ? t('Customer acknowledgement not recorded; confirm these rates with the guest.') : ''
+  const mileageLabel = rates ? t(rates.mileage.label)+' '+rates.mileage.distance+' km' : ''
+  const rateLines = rates ? [
+    '', t('ADDITIONAL CHARGES'),
+    ...rates.groups.flatMap(group=>[t(group.label),...group.rows.map(row=>row.label+': '+row.amount+t(row.unit))]),
+    ...(rates.unknown?[t('Overtime rates for other vehicles are available on request.')]:[]),
+    mileageLabel+': '+rates.mileage.amount+t(rates.mileage.unit), rateNotice,
+    ...(acknowledgementNotice?[acknowledgementNotice]:[])
+  ] : []
+  const rateRow = (label,amount) => '<tr><td style="padding:6px 0;border-bottom:1px solid #e7eae6;font-size:11px;color:#59625d">'+escapeHtml(label)+'</td><td align="right" style="padding:6px 0 6px 8px;border-bottom:1px solid #e7eae6;font-size:12px;white-space:nowrap">'+escapeHtml(amount)+'</td></tr>'
+  const rateHtml = rates ? '<div style="margin-top:12px;padding-top:16px;border-top:1px solid #d7ded4"><div style="font-size:12px;letter-spacing:1px;font-weight:700;color:#899766">'+t('ADDITIONAL CHARGES')+'</div><table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse">'+
+    rates.groups.map(group=>'<tr><th colspan="2" align="left" style="padding:12px 0 4px;font-size:12px;color:#424b45">'+escapeHtml(t(group.label))+'</th></tr>'+group.rows.map(row=>rateRow(row.label,row.amount+t(row.unit))).join('')).join('')+
+    rateRow(mileageLabel,rates.mileage.amount+t(rates.mileage.unit))+'</table>'+
+    (rates.unknown?'<p style="font-size:11px;color:#717b73">'+t('Overtime rates for other vehicles are available on request.')+'</p>':'')+
+    '<p style="font-size:11px;color:#717b73;line-height:1.6">'+rateNotice+'</p>'+
+    (acknowledgementNotice?'<p style="font-size:11px;color:#717b73">'+acknowledgementNotice+'</p>':'')+'</div>' : ''
   const englishText = [
     customer ? 'J Production · Team of Premium Chauffeur Service — Reservation confirmed' : 'J Production · Team of Premium Chauffeur Service — New reservation request',
     'Reference: ' + reference,
@@ -96,6 +115,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     '', 'ITINERARY', plainDays,
     '', 'Add-ons: ' + options,
     (customer ? 'Confirmed service total, ' + taxLabel.toLowerCase() : 'Estimated total, tax excluded') + ': ' + readableMoney(total),
+    ...rateLines,
     '', customer ? payment + ' Your reservation confirmation is attached. We will share the vehicle and chauffeur details before your journey. Please reply to this email with any questions.' : 'This is a pending request. No booking has been confirmed or payment taken.',
   ].filter((line) => line !== undefined).join('\n')
   const text = locale === 'ko' ? [
@@ -107,6 +127,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     '', t('DAILY ITINERARY'), plainDays,
     '', t('Add-ons') + ': ' + options,
     t('Confirmed service total') + ' · ' + taxLabel + ': ' + readableMoney(total),
+    ...rateLines,
     '', payment, t('Your reservation confirmation is attached.'), t('We will share the vehicle and chauffeur details before your journey.'), t('Please reply to this email with any questions.'),
   ].join('\n') : englishText
   const attachments = EMAIL_HEADER_BUFFER
@@ -147,6 +168,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     <tr><td style="padding:19px 0;font-size:12px;color:#6f7572">${customer ? t('Confirmed service total') + ' · ' + taxLabel : 'Estimated total · Tax excluded'}</td>
       <td align="right" style="padding:19px 0;font-size:19px;font-weight:700;white-space:nowrap">${escapeHtml(readableMoney(total))}</td></tr>
   </table>
+  ${rateHtml}
   <p style="margin:9px 0 20px;font-size:11px;line-height:1.6;color:#717b73">${customer ? escapeHtml(payment) + ' ' + t('Your reservation confirmation is attached.') + ' ' + t('We will share the vehicle and chauffeur details before your journey.') : 'This request is saved but not confirmed. Review the schedule, vehicle availability and guest details before responding.'}</p>
   ${customer ? '<p style="font-size:12px;line-height:1.7;color:#555e59">'+t('If you have questions or need to make changes, simply reply to this email.')+'<br><br>'+t('Warm regards,')+'<br>'+t('The CHAUFFEUR Team')+'</p>' : `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#1d2320" style="padding:13px 20px"><a href="${escapeHtml(safeMailto(email, reference))}" style="color:#ffffff;text-decoration:none;font-size:12px;font-weight:bold">Reply to guest →</a></td></tr></table>`}
 </td></tr>

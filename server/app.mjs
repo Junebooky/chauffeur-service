@@ -8,6 +8,7 @@ import { createPlaces } from './places.mjs'
 import { placesHandler } from './places-handler.mjs'
 import { createRatesService } from './rates.mjs'
 import { bookingRate } from '../src/regional-pricing.mjs'
+import { ADDITIONAL_PRICING_VERSION, captureAdditionalPricingPolicy } from '../src/additional-pricing-policy.mjs'
 import { createOperatorNotifier } from './notifications.mjs'
 import { requestableDays } from './requestable-availability.mjs'
 import { hasDatabase } from './chauffeur-supabase.mjs'
@@ -499,6 +500,9 @@ export function createApp({
         total: pricedDays[index].total,
         pricingRegion: pricedDays[index].region,
       }))
+      if (b.additionalPricingVersion !== undefined && b.additionalPricingVersion !== ADDITIONAL_PRICING_VERSION)
+        throw new Error('Pricing terms have changed. Please reload the page and review the additional rates.')
+      details.additionalPricingPolicy = captureAdditionalPricingPolicy(details.journeys,b.additionalPricingVersion)
       details.quoteRequired = pricedDays.some(rate => rate.quoteRequired)
       details.taxIncluded = catalog.taxIncluded
       details.contactMethod = contactMethod

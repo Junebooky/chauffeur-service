@@ -1,5 +1,6 @@
 import catalog from '../src/catalog.json' with { type: 'json' }
 import { bookingRate } from '../src/regional-pricing.mjs'
+import { ADDITIONAL_PRICING_VERSION, captureAdditionalPricingPolicy } from '../src/additional-pricing-policy.mjs'
 import { createHash } from 'node:crypto'
 import { waitUntil } from '@vercel/functions'
 import { validatePlaceSelection } from '../server/places-serverless.mjs'
@@ -38,6 +39,8 @@ export function createReservationHandler({defer=waitUntil,notify=sendBookingNoti
         body.phone.replace(/\D/g,'').length < 7)
       throw new ApiError(400, 'Please enter a valid email and phone number.')
     if (body.consent !== true) throw new ApiError(400, 'Please accept the reservation notice.')
+    if (body.additionalPricingVersion !== undefined && body.additionalPricingVersion !== ADDITIONAL_PRICING_VERSION)
+      throw new ApiError(409, 'Pricing terms have changed. Please reload the page and review the additional rates.')
     if (!catalog.contactMethods.some(x=>x.id=== (body.contactMethod || 'email')))
       throw new ApiError(400, 'Invalid contact method.')
     if (body.messengerContact && !lengthValid(body.messengerContact,80))
@@ -103,6 +106,7 @@ export function createReservationHandler({defer=waitUntil,notify=sendBookingNoti
       messengerContact:onlyString(body.messengerContact,80),
       options:body.options,quoteRequired,taxIncluded:catalog.taxIncluded,
       pricingVersion:'regional-v1',
+      additionalPricingPolicy:captureAdditionalPricingPolicy(days,body.additionalPricingVersion),
       journeys:days.map((d,i)=>({
         date:d.date,time:d.time,vehicle:d.vehicle,service:d.service,
         pickup:d.pickup,destination:d.destination,pickupPlace:d.pickup_place,

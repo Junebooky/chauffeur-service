@@ -1,3 +1,4 @@
+import { additionalPolicyRows } from '../src/additional-pricing-policy.mjs'
 import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
 // Branded A4 confirmation: same banner asset, palette and itinerary hierarchy as the email.
@@ -150,6 +151,19 @@ export function buildConfirmationPdf(snapshot){
  line(total,R-measure(total,17,true),y,17,palette.ink,true)
  y-=24
  for(const note of notes)para(note,9,palette.muted,false,13)
+ const rates=additionalPolicyRows(snapshot.additionalPricingPolicy)
+ if(rates){
+  const notice=t('Additional charges are not included in the service total and may apply based on actual usage. Rates exclude tax.')
+  const unknown=t('Overtime rates for other vehicles are available on request.')
+  // Keep the disclosure together, starting a continuation page if needed.
+  const height=42+rates.groups.reduce((n,g)=>n+21+g.rows.length*18,0)+24+wrap(notice,R-M,9).length*13+(rates.unknown?wrap(unknown,R-M,9).length*13:0)
+  ensure(height);y-=14;heading(t('ADDITIONAL CHARGES'))
+  const rateRow=(label,amount)=>{line(label,M,y,10,palette.body);line(amount,R-measure(amount,10),y,10,palette.ink);y-=10;rule(y);y-=8}
+  for(const group of rates.groups){para(t(group.label),10,palette.ink,true,21);for(const row of group.rows)rateRow(row.label,row.amount+t(row.unit))}
+  rateRow(t(rates.mileage.label)+' '+rates.mileage.distance+' km',rates.mileage.amount+t(rates.mileage.unit))
+  if(rates.unknown)para(unknown,9,palette.muted,false,13)
+  para(notice,9,palette.muted,false,13)
+ }
  finish()
  objects[pagesId]=Buffer.from('<< /Type /Pages /Count '+pageIds.length+' /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] >>')
  const root=add('<< /Type /Catalog /Pages '+pagesId+' 0 R >>')

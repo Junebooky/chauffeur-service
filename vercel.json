@@ -87,7 +87,8 @@
       "fix/booking-notification-latency": false,
       "fix/retire-extra-stop-option": false,
       "feature/pricing-overtime-disclosure": false,
-      "feature/booking-overtime-disclosure": false
+      "feature/booking-overtime-disclosure": false,
+      "feature/booking-pricing-policy-snapshot": false
     }
   },
   "headers": [

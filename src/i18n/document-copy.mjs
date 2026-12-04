@@ -1,4 +1,13 @@
 const ko = Object.freeze({
+  "ADDITIONAL CHARGES": "추가 이용 요금",
+  "Carnival / Staria": "카니발 / 스타리아",
+  "G90L / Sprinter": "G90L / 스프린터",
+  "Mileage beyond": "초과거리 기준",
+  "/h": "/시간",
+  "/km": "/km",
+  "Additional charges are not included in the service total and may apply based on actual usage. Rates exclude tax.": "추가 이용 요금은 서비스 총액에 포함되지 않으며 실제 이용 내역에 따라 발생할 수 있습니다. 부가세 별도입니다.",
+  "Overtime rates for other vehicles are available on request.": "그 외 차량의 초과시간 요금은 별도 문의해 주세요.",
+  "Customer acknowledgement not recorded; confirm these rates with the guest.": "고객의 추가요금 확인 기록이 없습니다. 고객에게 요금을 별도로 안내해 주세요.",
   "Booking Confirmed": "예약 확정",
   "RESERVATION CONFIRMED": "예약 확정",
   "Your journey is confirmed.": "예약이 확정되었습니다.",
