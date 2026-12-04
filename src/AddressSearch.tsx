@@ -1,4 +1,4 @@
-import { curatedLabels } from './i18n/curated-places.mjs'
+import { curatedLabels, curatedPlaceForLocale, searchCuratedPlaces } from './i18n/curated-places.mjs'
 import { useLocale } from './i18n/provider'
 import { newBookingId, withBookingTimeout } from './booking-compat.mjs'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
@@ -62,6 +62,7 @@ export default function AddressSearch({
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [highlight, setHighlight] = useState(-1)
+  const [retry, setRetry] = useState(0)
   const [position, setPosition] = useState({
     left: 0,
     top: 0,
@@ -69,9 +70,8 @@ export default function AddressSearch({
     maxHeight: 280,
   })
 
-  // Render booking selections immediately, before any live Google results.
-  // Suggestions are displayed locally but re-resolved through the existing
-  // server verification endpoint before being accepted into another day.
+  // The bundled directory remains usable even when the Places API fails.
+  // Reservation submission still canonicalizes curated IDs on the server.
   const selectedLabels = place ? curatedLabels(place.id, locale) : null
   const queryKey = normalizeQuery(value.trim())
   const seenRecent = new Set<string>()
@@ -83,6 +83,8 @@ export default function AddressSearch({
       .some((text) => normalizeQuery(text).includes(queryKey))
   }).slice(0, 6)
   const recentIds = new Set(recentMatches.map((candidate) => candidate.id))
+  const localResults = searchCuratedPlaces(value, locale)
+  const localIds = new Set(localResults.map(result => result.id))
   const visibleResults: DisplaySuggestion[] = [
     ...recentMatches.map((candidate) => ({
       id: candidate.id,
@@ -93,7 +95,8 @@ export default function AddressSearch({
       ...curatedLabels(candidate.id, locale),
       fromTrip: true,
     })),
-    ...(!loading ? results.filter((result) => !recentIds.has(result.id)).map(result => ({ ...result, ...curatedLabels(result.id, locale) })) : []),
+    ...localResults.filter(result => !recentIds.has(result.id)),
+    ...(!loading ? results.filter((result) => !recentIds.has(result.id) && !localIds.has(result.id)).map(result => ({ ...result, ...curatedLabels(result.id, locale) })) : []),
   ]
 
   useEffect(() => {
@@ -109,10 +112,18 @@ export default function AddressSearch({
     // causes an apparent 'search only after clicking again' delay.
     if (!open || place) return
     const controller = new AbortController()
-    setLoading(true)
     setError('')
+    setNotice('')
     setResults([])
+    setMode('popular')
     setHighlight(-1)
+    // An empty or single-character query never requires the network.
+    if (queryKey.length < 2) {
+      setLoading(false)
+      return
+    }
+    setLoading(true)
+    let timeout = 0
     // Live suggestions appear during ongoing Korean composition, not only
     // after it ends. Debounce keeps paid Google requests bounded.
     const delay = justCompletedComposition.current
@@ -120,6 +131,11 @@ export default function AddressSearch({
       : /\p{Script=Hangul}/u.test(value) ? 130 : 250
     justCompletedComposition.current = false
     const timer = setTimeout(() => {
+      timeout = window.setTimeout(() => {
+        controller.abort()
+        setLoading(false)
+        setError('Live address search is temporarily unavailable. Please retry or choose a popular location.')
+      }, 9000)
       fetch('/api/places/search', {
         method: 'POST',
         signal: controller.signal,
@@ -132,6 +148,8 @@ export default function AddressSearch({
           const data = await response.json()
           if (!response.ok)
             throw new Error(data.error || 'Address search is unavailable.')
+          if (!Array.isArray(data.results) || !['popular', 'google'].includes(data.mode))
+            throw new Error('Address search is unavailable. Please try again.')
           return data
         })
         .then((data) => {
@@ -150,14 +168,16 @@ export default function AddressSearch({
             )
         })
         .finally(() => {
+          window.clearTimeout(timeout)
           if (!controller.signal.aborted) setLoading(false)
         })
     }, delay)
     return () => {
       clearTimeout(timer)
+      window.clearTimeout(timeout)
       controller.abort()
     }
-  }, [value, open, place, locale])
+  }, [value, queryKey, open, place, locale, retry])
   useEffect(() => {
     if (!open) return
     const reposition = () => {
@@ -165,18 +185,19 @@ export default function AddressSearch({
       if (!rect) return
       const viewportHeight = window.visualViewport?.height || innerHeight
       const viewportWidth = window.visualViewport?.width || innerWidth
-      const below = viewportHeight - rect.bottom - 16
-      const above = rect.top - 16
+      const offsetTop = window.visualViewport?.offsetTop || 0
+      const offsetLeft = window.visualViewport?.offsetLeft || 0
+      const minTop = offsetTop + 8
+      const bottom = offsetTop + viewportHeight - 8
+      const below = bottom - rect.bottom - 6
+      const above = rect.top - minTop - 6
       const upwards = below < 180 && above > below
-      const maxHeight = Math.max(100, Math.min(430, upwards ? above : below))
-      const width = Math.min(rect.width, viewportWidth - 24)
-      const left = Math.max(12, Math.min(rect.left, viewportWidth - width - 12))
-      setPosition({
-        left,
-        width,
-        top: upwards ? Math.max(8, rect.top - maxHeight - 6) : rect.bottom + 6,
-        maxHeight,
-      })
+      const available = upwards ? above : below
+      const maxHeight = Math.max(0, Math.min(430, viewportHeight - 16, Math.max(100, available)))
+      const width = Math.max(0, Math.min(rect.width, viewportWidth - 24))
+      const left = Math.max(offsetLeft + 12, Math.min(rect.left, offsetLeft + viewportWidth - width - 12))
+      const preferredTop = upwards ? rect.top - maxHeight - 6 : rect.bottom + 6
+      setPosition({ left, width, top: Math.max(minTop, Math.min(preferredTop, bottom - maxHeight)), maxHeight })
     }
     const outside = (e: PointerEvent) => {
       if (
@@ -213,6 +234,10 @@ export default function AddressSearch({
     // stale lookups so old results cannot replace newer Korean input.
     requestVersion.current++
     setResolving(false)
+    setResults([])
+    setMode('popular')
+    setNotice('')
+    setError('')
     onChange(next, null)
     setOpen(true)
   }
@@ -220,6 +245,15 @@ export default function AddressSearch({
   const select = async (suggestion: Suggestion) => {
     if (resolving) return
     const version = ++requestVersion.current
+    const local = curatedPlaceForLocale(suggestion.id, locale)
+    if (local) {
+      // Only known catalog IDs can take this path; the server re-resolves
+      // these IDs independently at reservation submission.
+      onChange(local.name, local)
+      setOpen(false)
+      session.current = newBookingId()
+      return
+    }
     setResolving(true)
     setError('')
     try {
@@ -283,7 +317,11 @@ export default function AddressSearch({
           onFocus={() => {
             if (!place) setOpen(true)
           }}
-          onBlur={() => setOpen(false)}
+          onBlur={(event) => {
+            // Mobile keyboards can transiently blur the input with no new
+            // focused element. Let the outside pointer handler dismiss it.
+            if (event.relatedTarget && !popup.current?.contains(event.relatedTarget)) setOpen(false)
+          }}
           onCompositionStart={() => {
             composing.current = true
           }}
@@ -383,6 +421,9 @@ export default function AddressSearch({
               ) : (
                 t(error || notice || 'Select a location to confirm its address.')
               )}
+              {!loading && !resolving && (error || notice) && value.trim() && (
+                <button type="button" className="address-retry" onPointerDown={event => event.preventDefault()} onClick={() => setRetry(n => n + 1)}>{t('Retry')}</button>
+              )}
             </div>
             <div
               id={`${id}-list`}
@@ -402,7 +443,7 @@ export default function AddressSearch({
                     aria-selected={highlight === index}
                     aria-disabled={resolving}
                     className={`address-result ${highlight === index ? 'highlighted' : ''}`}
-                    onPointerDown={(e) => e.preventDefault()}
+                    onPointerDown={(e) => { if (e.pointerType === 'mouse') e.preventDefault() }}
                     onMouseEnter={() => setHighlight(index)}
                     onClick={() => {
                       if (!resolving) void select(result)

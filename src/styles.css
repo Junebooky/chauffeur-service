@@ -11860,3 +11860,8 @@ h3 {
     flex-shrink: 0;
   }
 }
+
+/* Address search: keep touch scrolling and retry accessible inside the portal. */
+.address-popup { touch-action: pan-y; }
+.address-retry { flex-shrink: 0; margin-inline-start: auto; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 8px; padding: 5px 9px; cursor: pointer; }
+@media (pointer: coarse) { .address-result { min-height: 44px; } }

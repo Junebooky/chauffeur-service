@@ -41,6 +41,8 @@ async function google(path,options={}) {
     signal:AbortSignal.timeout(7000),
   })
   if(!result.ok) {
+    // Log only operation and upstream HTTP status, never queries, URLs or secrets.
+    console.warn('Places provider rejected request', { operation: path === 'places:autocomplete' ? 'autocomplete' : 'details', status: result.status })
     await result.body?.cancel?.()
     throw new Error('Live address search is temporarily unavailable. Please retry or choose a popular location.')
   }

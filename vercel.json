@@ -91,7 +91,8 @@
       "feature/booking-pricing-policy-snapshot": false,
       "feature/mobile-layout-policy-reconfirmation": false,
       "feature/mobile-actions-overtime-preview": false,
-      "fix/mobile-fullpage-scroll": false
+      "fix/mobile-fullpage-scroll": false,
+      "fix/local-first-place-search": false
     }
   },
   "headers": [

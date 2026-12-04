@@ -32,7 +32,8 @@ def audit(browser, label, lang, legacy=False, width=390, height=844):
             if url.endswith('/resolve'):
                 resolved.append(body['id'])
                 return r.fulfill(json=localized(next(p for p in PLACES if p['id']==body['id'])))
-            return r.fulfill(json={'mode':'popular','results':[localized(p) for p in PLACES[:8]],'notice':None})
+            # Simulate complete Places search failure, including HTML proxy errors.
+            return r.fulfill(status=503,content_type='text/html',body='Service unavailable')
         if url.endswith('/api/reservations'):
             body=req.post_data_json
             submitted.append(body)
@@ -91,6 +92,10 @@ def audit(browser, label, lang, legacy=False, width=390, height=844):
         pickup=page.locator('input[name="pickup"]')
         pickup.tap()
         first=page.get_by_role('option').filter(has_text=PLACES[0]['nameKo' if lang=='ko' else 'name']).first
+        expect(first).to_be_visible()
+        pickup.fill('인천공항' if lang=='ko' else 'Incheon Airport')
+        expect(first).to_be_visible()
+        expect(page.locator('.address-retry')).to_be_visible()
         first.tap()
         expect(page.locator('.address-help.resolved')).to_have_count(1)
         dest=page.locator('input[name="destination"]')
@@ -156,7 +161,7 @@ def audit(browser, label, lang, legacy=False, width=390, height=844):
         assert submitted[0]['additionalPricingVersion']=='overtime-v1'
         assert set(submitted[0]['options'])=={'nameSign','englishDriver'}
         expect(page.locator('.booking-confirmation-stats')).to_contain_text('370,000')
-        assert len(resolved)==2
+        assert len(resolved)==0, 'Curated selection must not depend on Places resolve API'
         assert not errors,errors
         print(label,'PASS complete mobile touch booking including mocked POST and confirmation',flush=True)
     finally:

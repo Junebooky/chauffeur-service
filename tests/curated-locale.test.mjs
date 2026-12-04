@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import popular from '../server/popular-places.json' with { type: 'json' }
-import { curatedLabels, curatedSearchTerms, curatedPlaceForLocale } from '../src/i18n/curated-places.mjs'
+import { curatedLabels, curatedSearchTerms, curatedPlaceForLocale, searchCuratedPlaces } from '../src/i18n/curated-places.mjs'
 import { searchPlaces, resolvePlace, validatePlaceSelection } from '../server/places-serverless.mjs'
 const sessionToken='curated-locale-test-1234'
 test('each curated place has bilingual labels and identical server-owned coordinates',()=>{
@@ -33,5 +33,16 @@ test('serverless popular suggestions and resolution use locale, not query langua
   }
   const selected=await resolvePlace({id:'curated:icn-t1',sessionToken,locale})
   assert.deepEqual(selected.data,curatedPlaceForLocale('curated:icn-t1',locale))
+ }
+})
+
+test('bundled search works without network in both languages, including aliases',()=>{
+ for(const locale of ['en','ko']){
+  assert.equal(searchCuratedPlaces('',locale).length,6)
+  assert.equal(searchCuratedPlaces('ICN T1',locale)[0].id,'curated:icn-t1')
+  assert.equal(searchCuratedPlaces('포시즌',locale)[0].id,'curated:four-seasons')
+  assert.equal(searchCuratedPlaces('Le Meridien',locale)[0].id,'curated:le-meridien-myeongdong')
+  assert.equal(searchCuratedPlaces('혜화역',locale)[0].id,'curated:hyehwa-station')
+  assert.deepEqual(searchCuratedPlaces('no-match-unique-xyz',locale),[])
  }
 })
