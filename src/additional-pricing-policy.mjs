@@ -25,11 +25,12 @@ export function isAdditionalPricingPolicy(policy) {
     policy.groups.every(group=>Array.isArray(group.bands) && group.bands.length===3 &&
       group.bands.every(band=>band && time(band.start) && time(band.end) && band.start!==band.end && validAmount(band.perHour)))
 }
-export function additionalPolicyStatus(policy, journeys) {
+export function additionalPolicyStatus(policy, journeys, snapshot) {
   if (policy==null) return 'missing'
   if (!isAdditionalPricingPolicy(policy)) return 'invalid'
   if (!Array.isArray(journeys) || journeys.length!==policy.days.length ||
     journeys.some((day,i)=>!day || day.vehicle!==policy.days[i].vehicle || day.service!==policy.days[i].service)) return 'changed'
+  if (policy.acknowledgementMethod==='staff_recorded' && (!snapshot || !policy.reconfirmedTerms || JSON.stringify(reconfirmationTerms(policy.reconfirmedTerms))!==JSON.stringify(reconfirmationTerms(snapshot)))) return 'changed'
   return 'saved'
 }
 export function additionalPolicyRows(policy) {
@@ -40,4 +41,12 @@ export function additionalPolicyRows(policy) {
     rows:group.bands.map(b=>({label:b.start+'–'+b.end+' KST',amount:'KRW '+money(b.perHour),unit:'/h'}))
   })), mileage:{label:'Mileage beyond',distance:policy.mileage.thresholdKm,amount:'KRW '+money(policy.mileage.perKm),unit:'/km'},
   unknown:policy.days.some(day=>day.tier===null),acknowledged:policy.acknowledged}
+}
+
+/** Bind a staff-recorded acknowledgement to the exact revised itinerary and quote. */
+export function reconfirmationTerms(snapshot) {
+ return {
+  total:snapshot.total??null,taxIncluded:snapshot.taxIncluded??null,
+  journeys:(snapshot.journeys||[]).map(d=>({date:d.date,time:String(d.time||'').slice(0,5),vehicle:d.vehicle,service:d.service,pickup:d.pickup||'',destination:d.destination||'',flight:d.flight||'',stops:(d.stops||[]).map(s=>typeof s==='string'?s:s.location||''),total:d.total??null}))
+ }
 }

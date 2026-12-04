@@ -1,5 +1,6 @@
 import { ApiError, db, fail, hasDatabase, noCache, onlyString, requireStaff, validUuid } from '../server/chauffeur-supabase.mjs'
 
+import { previewReconfirmation, recordReconfirmation } from '../server/pricing-reconfirmation.mjs'
 import { confirmAndSend, getConfirmationPreview, sendQueuedConfirmation, confirmationPreview } from '../server/confirmation-delivery.mjs'
 
 import { scheduleWindow, bookingDetail } from '../server/booking-schedule.mjs'
@@ -84,6 +85,12 @@ export default async function handler(req,res) {
     } else if(action==='booking_history') {
       const id=requireId(b.reservation_id)
       data=await db('audit_events?select=event_type,created_at&reservation_id=eq.'+id+'&order=created_at.desc&limit=30')
+    } else if(action==='pricing_reconfirmation_preview') {
+      roleCheck(staff.role,writeRoles)
+      data=await previewReconfirmation(requireId(b.reservation_id))
+    } else if(action==='pricing_reconfirmation_record') {
+      roleCheck(staff.role,writeRoles)
+      data=await recordReconfirmation(requireId(b.reservation_id),staff.id,b)
     } else if(action==='confirmation_preview') {
       roleCheck(staff.role,writeRoles)
       data=await getConfirmationPreview(requireId(b.reservation_id),b.payment_method)

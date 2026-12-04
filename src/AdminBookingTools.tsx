@@ -32,7 +32,7 @@ export function EditJourney({day:d,reservation:r,save,busy}:{day:EditDay;reserva
    <button className="admin-secondary" disabled={busy}>변경 사항 저장</button>
  </form></details>
 }
-const historyLabels:Record<string,string>={'reservation.status_changed':'예약 상태 변경','reservation.day_updated':'이동 일정 및 요금 수정','reservation.contact_updated':'고객 정보 수정','reservation.note_updated':'운영 메모 수정','confirmation.queued':'확정 이메일 등록','reservation.created':'예약 접수'}
+const historyLabels:Record<string,string>={'reservation.status_changed':'예약 상태 변경','reservation.day_updated':'이동 일정 및 요금 수정','reservation.pricing_reconfirmed':'추가요금 변경 조건 재확인','reservation.contact_updated':'고객 정보 수정','reservation.note_updated':'운영 메모 수정','confirmation.queued':'확정 이메일 등록','reservation.created':'예약 접수'}
 export function AdminNotes({reservation:r,save,loadHistory,busy,canEdit}:{reservation:EditReservation;save:Save;loadHistory:()=>Promise<Array<{event_type:string;created_at:string}>>;busy:boolean;canEdit:boolean}){
  const [history,setHistory]=useState<Array<{event_type:string;created_at:string}>|null>(null)
  const [error,setError]=useState('')

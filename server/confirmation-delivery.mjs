@@ -13,7 +13,7 @@ export function validateConfirmation(snapshot){
   if(!Number.isSafeInteger(snapshot.total)||snapshot.total<0||snapshot.journeys.some(day=>!Number.isSafeInteger(day?.total)||day.total<0)||snapshot.journeys.reduce((sum,day)=>sum+day.total,0)!==snapshot.total)
     throw new ApiError(409,'날짜별 최종 요금과 예약 총액이 일치하는지 확인해 주세요.')
   if(!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(snapshot.email||''))throw new ApiError(400,'고객 이메일을 확인해 주세요.')
-  if(['changed','invalid'].includes(additionalPolicyStatus(snapshot.additionalPricingPolicy,snapshot.journeys)))
+  if(['changed','invalid'].includes(additionalPolicyStatus(snapshot.additionalPricingPolicy,snapshot.journeys,snapshot)))
     throw new ApiError(409,'차량 또는 서비스가 변경되었거나 저장 요금 정책을 확인할 수 없어요. 기존 조건을 복원하거나 고객과 별도 변경 절차를 진행해 주세요.')
   if(!validPayment(snapshot.paymentMethod))throw new ApiError(400,'결제 안내를 선택해 주세요.')
 }

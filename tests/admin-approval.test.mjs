@@ -209,3 +209,54 @@ test('edited vehicle cannot queue confirmation against the original customer pol
   assert.equal(queued,false)
  } finally {globalThis.fetch=original}
 }))
+
+import { makeReconfirmationProposal } from '../server/pricing-reconfirmation.mjs'
+import { additionalPolicyStatus, reconfirmationTerms } from '../src/additional-pricing-policy.mjs'
+test('reconfirmation preview shows old and new terms and binds them to current reservation',()=>{
+ const old=[{date:'2027-01-02',vehicle:'g90',service:'day',total:800000}]
+ const snapshot={...approvalSnapshot,reference:'CH-TEST',journeys:[{...old[0],vehicle:'staria',total:430000,time:'09:00',pickup:'A',destination:'B',stops:[{location:'C'}]}],total:430000,additionalPricingPolicy:captureAdditionalPricingPolicy(old,'overtime-v1')}
+ const draft=makeReconfirmationProposal(snapshot)
+ for(const value of ['Genesis G90L','Staria Limousine','70,000','50,000','430,000'])assert.ok(draft.message.includes(value))
+ assert.equal(draft.policy.acknowledged,false)
+ assert.equal(draft.draftId,makeReconfirmationProposal(snapshot).draftId)
+ const changed={...snapshot,journeys:[{...snapshot.journeys[0],time:'10:00'}]}
+ assert.notEqual(draft.draftId,makeReconfirmationProposal(changed).draftId)
+ const recorded={...draft.policy,acknowledged:true,acknowledgementMethod:'staff_recorded',reconfirmedTerms:reconfirmationTerms(snapshot)}
+ assert.equal(additionalPolicyStatus(recorded,snapshot.journeys,snapshot),'saved')
+ assert.equal(additionalPolicyStatus(recorded,changed.journeys,changed),'changed')
+ assert.throws(()=>makeReconfirmationProposal({...snapshot,total:null}),/금액/)
+ assert.throws(()=>makeReconfirmationProposal({...snapshot,additionalPricingPolicy:null}),/조건/)
+})
+test('staff reconfirmation requires attestation, evidence and a matching current draft before writing',async()=>withEnv(async()=>{
+ const original=globalThis.fetch
+ const old=[{date:'2027-01-02',vehicle:'g90',service:'day',total:800000}]
+ const snapshot={...approvalSnapshot,reference:'CH-TEST',journeys:[{...old[0],vehicle:'staria',total:430000,time:'09:00',pickup:'A',destination:'B'}],total:430000,additionalPricingPolicy:captureAdditionalPricingPolicy(old,'overtime-v1')}
+ const recorded=[]
+ globalThis.fetch=async(url,opts)=>{
+  if(String(url).includes('/auth/v1/user'))return json({id:staffId})
+  if(String(url).includes('staff_members?'))return json([{active:true,role:'owner'}])
+  if(String(url).includes('reservations?select=status'))return json([{status:'requested'}])
+  if(String(url).includes('rpc/confirmation_snapshot_v1'))return json(snapshot)
+  if(String(url).includes('rpc/record_pricing_reconfirmation_v1')){recorded.push(JSON.parse(opts.body));return json({ok:true})}
+  throw Error('Unexpected request')
+ }
+ const call=async(body)=>{const res=response();await handler({method:'POST',headers:{authorization:'Bearer TEST'},body:{reservation_id:bookingId,...body}},res);return res}
+ try {
+  const preview=await call({action:'pricing_reconfirmation_preview'})
+  assert.equal(preview.statusCode,200)
+  const d=preview.data.data
+  const input={action:'pricing_reconfirmation_record',draftId:d.draftId,updatedAt:d.updatedAt,channel:'email',evidence:'Customer reply 2026-12-05',acknowledged:true}
+  assert.equal((await call({...input,acknowledged:false})).statusCode,400)
+  assert.equal((await call({...input,draftId:'a'.repeat(64)})).statusCode,409)
+  assert.equal(recorded.length,0)
+  assert.equal((await call({...input,policy:{mileage:{perKm:1}}})).statusCode,200)
+  assert.equal(recorded.length,1)
+  assert.equal(recorded[0].p_policy.acknowledgementMethod,'staff_recorded')
+  assert.equal(recorded[0].p_policy.mileage.perKm,500)
+  assert.equal(recorded[0].p_expected_updated_at,snapshot.updatedAt)
+ }finally{globalThis.fetch=original}
+}))
+test('reconfirmation SQL retains original policy and previous revisions with server-only grants',()=>{
+ const sql=readFileSync(new URL('../docs/sql/pricing-reconfirmation-v1.sql',import.meta.url),'utf8')
+ for(const pattern of [/for update/,/previousPolicy/,/previousRevision/,/pricingReconfirmation/,/p_expected_updated_at/,/security invoker/,/from public,anon,authenticated/,/to service_role/])assert.match(sql,pattern)
+})
