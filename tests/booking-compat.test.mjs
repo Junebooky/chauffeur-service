@@ -20,7 +20,9 @@ test('Seoul dates are ISO regardless of locale-specific separator or order',()=>
 test('name sign is an additive per-day option without changing existing fees',()=>{
  assert.equal(catalog.options.find(x=>x.id==='nameSign').price,50000)
  assert.equal(catalog.options.find(x=>x.id==='englishDriver').price,100000)
- assert.equal(catalog.options.find(x=>x.id==='extraStop').price,30000)
+ assert.deepEqual(catalog.options.map(x=>x.id),['englishDriver','nameSign'])
+ assert.deepEqual(bookingOptionLabels(['extraStop'],'ko'),['경유지 추가'])
+ assert.deepEqual(bookingOptionLabels(['extraStop']),['Additional Stop'])
  assert.deepEqual(bookingOptionLabels(['englishDriver','nameSign'],'ko'),['영어 가능 의전기사','피켓 서비스'])
  assert.deepEqual(bookingOptionLabels(['nameSign','nameSign','invalid']),['Picket Service'])
 })

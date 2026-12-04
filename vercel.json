@@ -84,7 +84,8 @@
       "feature/seo-integration": false,
       "feature/seo-foundation": false,
       "fix/mobile-booking-diagnostic": false,
-      "fix/booking-notification-latency": false
+      "fix/booking-notification-latency": false,
+      "fix/retire-extra-stop-option": false
     }
   },
   "headers": [

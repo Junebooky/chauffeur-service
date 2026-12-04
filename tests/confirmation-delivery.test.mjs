@@ -146,3 +146,10 @@ test('name sign appears in operator and bilingual customer confirmation document
  assert.match(buildCustomerConfirmation({...snapshot,preferredLocale:'ko'}).html,/피켓 서비스/)
  assert.ok(buildConfirmationPdf(snapshot).toString('latin1').includes(Buffer.from('Picket Service').toString('hex')))
 })
+
+test('historical additional-stop selections remain readable on existing confirmations',()=>{
+ const snapshot={...sample,options:['extraStop']}
+ assert.match(buildCustomerConfirmation(snapshot).html,/Additional Stop/)
+ assert.match(buildCustomerConfirmation({...snapshot,preferredLocale:'ko'}).html,/경유지 추가/)
+ assert.ok(buildConfirmationPdf(snapshot).toString('latin1').includes(Buffer.from('Additional Stop').toString('hex')))
+})

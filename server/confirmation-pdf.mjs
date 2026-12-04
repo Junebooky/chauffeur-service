@@ -1,3 +1,4 @@
+import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
 // Branded A4 confirmation: same banner asset, palette and itinerary hierarchy as the email.
 // A lightweight server PDF renderer, without a browser or network dependencies.
@@ -138,7 +139,7 @@ export function buildConfirmationPdf(snapshot){
   }
   y-=3;rule(y);y-=15
  }
- const options=(snapshot.options||[]).map(id=>t(nameOf(catalog.options,id))).join(', ')||t('None')
+ const options=(snapshot.options||[]).map(id=>t(bookingOptionName(id) || String(id??''))).join(', ')||t('None')
  const notes=[snapshot.paymentMethod==='on_site'?t('Payment on the day of your service.'):t('Payment as agreed with our team.'),t('We will share your chauffeur and vehicle details before your journey.'),t('For questions or changes, please reply to your confirmation email.')]
  const summaryHeight=wrap(t('Add-ons')+': '+options,R-M,9).length*13+44+notes.reduce((n,t)=>n+wrap(t,R-M,9).length*13,0)+14
  ensure(Math.min(summaryHeight,650))

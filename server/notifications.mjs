@@ -1,3 +1,4 @@
+import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
 // Operator notification for saved (pending) booking requests.
 // The admin email is private: only the server reads the recipient address.
@@ -67,7 +68,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
   const days = Array.isArray(details.journeys) ? details.journeys : []
   const options = Array.isArray(details.options) && details.options.length
     ? details.options.map((id) =>
-        t(catalog.options.find((option) => option.id === id)?.name || id)).join(', ')
+        t(bookingOptionName(id) || id)).join(', ')
     : t('None')
   const name = String(details.name || '')
   const email = String(details.email || '')

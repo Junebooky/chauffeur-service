@@ -66,12 +66,12 @@ test('saves a pending request and independently calculates the price', () =>
     const result = await post({
       ...valid,
       vehicle: 'sprinter_319',
-      options: ['extraStop'],
+      options: ['nameSign'],
       total: 1,
     })
     assert.equal(result.status, 201)
     assert.equal(result.data.status, 'pending')
-    assert.equal(result.data.total, 410000)
+    assert.equal(result.data.total, 430000)
     assert.match(result.data.reference, /^CH-[0-9A-F]{8}$/)
     assert.equal(result.data.currency, 'KRW')
     assert.equal(result.data.taxIncluded, false)
@@ -161,7 +161,8 @@ test('rejects invalid dates, insufficient notice, forged options and missing con
     { consent: false },
     { options: ['freeUpgrade'] },
     { options: ['childSeat'] },
-    { options: ['extraStop', 'extraStop'] },
+    { options: ['extraStop'] },
+    { options: ['nameSign', 'nameSign'] },
     { vehicle: 'invalid' },
     { service: 'invalid' },
     { name: '' },
@@ -419,17 +420,17 @@ test('prices every daily vehicle and extra without treating pending requests as 
     const key = randomUUID()
     const body = {
       ...twoDays,
-      options: ['extraStop', 'englishDriver'],
+      options: ['nameSign', 'englishDriver'],
       total: 1,
     }
     const result = await post(body, key)
     assert.equal(result.status, 201)
-    assert.equal(result.data.total, 920000)
+    assert.equal(result.data.total, 960000)
     assert.deepEqual(
       result.data.journeys.map((day) => [day.date, day.vehicle, day.total]),
       [
-        ['2026-11-10', 'Staria Limousine', 410000],
-        ['2026-11-11', 'Genesis G90L', 510000],
+        ['2026-11-10', 'Staria Limousine', 430000],
+        ['2026-11-11', 'Genesis G90L', 530000],
       ],
     )
     assert.deepEqual((await post(body, key)).data, result.data)

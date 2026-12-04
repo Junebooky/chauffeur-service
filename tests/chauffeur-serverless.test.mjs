@@ -104,6 +104,10 @@ test('production booking RPC receives exact daily rates and null total for mixed
    const both=await submit([first,second],['englishDriver','nameSign'])
    assert.equal(both.total,1130000)
    assert.deepEqual(calls[3].p_days.map(d=>d.total),[550000,580000])
+   const retired=fakeResponse()
+   await bookingHandler({method:'POST',headers:{'idempotency-key':'retired-option-test-123456'},body:{...first,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options:['extraStop']}},retired)
+   assert.equal(retired.statusCode,400)
+   assert.equal(calls.length,4)
  }finally{globalThis.fetch=original;for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k]}}
 })
 
