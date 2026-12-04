@@ -93,7 +93,8 @@
       "feature/mobile-actions-overtime-preview": false,
       "fix/mobile-fullpage-scroll": false,
       "fix/local-first-place-search": false,
-      "fix/mobile-place-sheet": false
+      "fix/mobile-place-sheet": false,
+      "feature/continuous-journey-email": false
     }
   },
   "headers": [

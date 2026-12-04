@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { buildCustomerConfirmation, buildOperatorEmail } from '../server/notifications.mjs'
+import { buildCustomerConfirmation, buildCustomerDecline, buildOperatorEmail } from '../server/notifications.mjs'
 import { buildConfirmationPdf } from '../server/confirmation-pdf.mjs'
 import { confirmationPreview, sendQueuedConfirmation } from '../server/confirmation-delivery.mjs'
 const sample={
@@ -190,4 +190,43 @@ test('confirmation snapshot migration preserves locale, original policy and rest
  assert.match(sql,/from public,anon,authenticated/)
  assert.match(sql,/to service_role/)
  assert.doesNotMatch(sql,/update chauffeur\.reservations/i)
+})
+
+test('compact continuous journey ledger retains every day, flight, stop and address with one rate reference',()=>{
+ const journeys=Array.from({length:7},(_,i)=>({...sample.journeys[0],date:'2027-01-0'+(i+1),pickup:'Full address '+i,pickupPlace:{name:'Hotel '+i},flight:'KE'+i,stops:[{location:'Stop <'+i+'>'}],total:300000}))
+ const snapshot={...sample,journeys,total:2100000,additionalPricingPolicy:captureAdditionalPricingPolicy(journeys,'overtime-v1')}
+ const mail=buildCustomerConfirmation(snapshot)
+ assert.match(mail.html,/JOURNEY DETAILS/)
+ assert.match(mail.html,/#eceae7/)
+ assert.match(mail.html,/bg_reservation\.png/)
+ assert.doesNotMatch(mail.html,/#899766|#b8c6a6/)
+ assert.equal((mail.html.match(/>●</g)||[]).length,21)
+ for(let i=0;i<7;i++){
+  assert.ok(mail.html.includes('DAY 0'+(i+1)))
+  assert.ok(mail.html.includes('Full address '+i))
+  assert.ok(mail.html.includes('KE'+i))
+  assert.ok(mail.html.includes('Stop &lt;'+i+'&gt;'))
+  assert.ok(mail.text.includes('KE'+i))
+ }
+ assert.equal((mail.html.match(/ADDITIONAL CHARGES/g)||[]).length,1)
+ assert.match(mail.html,/06:00–09:00 \/ 18:00–22:00/)
+ assert.doesNotMatch(mail.html,/Carnival \/ Staria|G90L \/ Sprinter/)
+ assert.ok(mail.html.indexOf('SERVICE INFORMATION')<mail.html.indexOf('ADDITIONAL CHARGES'))
+ assert.match(mail.html,/2,100,000/)
+ const single=buildCustomerConfirmation(sample)
+ assert.doesNotMatch(single.html,/JOURNEY DETAILS/)
+ assert.match(single.html,/Flight no\./)
+ assert.match(single.html,/City Hall/)
+})
+test('decline is a render-only customer template with matching itinerary and no confirmed charges or PDF promises',()=>{
+ const snapshot={...sample,options:['nameSign'],additionalPricingPolicy:captureAdditionalPricingPolicy(sample.journeys,'overtime-v1')}
+ for(const preferredLocale of ['en','ko']){
+  const mail=buildCustomerDecline({...snapshot,preferredLocale})
+  assert.match(mail.subject,preferredLocale==='ko'?/예약 요청 안내/:/Booking Request Update/)
+  assert.match(mail.html,/City Hall/)
+  assert.match(mail.html,/KE123/)
+  assert.doesNotMatch(mail.html,/300,000|ADDITIONAL CHARGES|추가 이용 요금|Payment on the day|예약 확정서를 첨부|reservation confirmation is attached|RESERVATION CONFIRMED/)
+  assert.doesNotMatch(mail.text,/300,000|70,000/)
+  assert.ok(mail.attachments.every(a=>a.contentType==='image/jpeg'))
+ }
 })

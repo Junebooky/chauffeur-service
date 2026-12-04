@@ -1,3 +1,4 @@
+import { renderJourneyCustomerEmail } from './journey-customer-email.mjs'
 import { additionalPolicyRows } from '../src/additional-pricing-policy.mjs'
 import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
@@ -142,6 +143,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
   const headerBanner = attachments.length
     ? `<img src="cid:${EMAIL_HEADER_CID}" width="640" height="130" alt="J Production — Team of Premium Chauffeur Service" style="display:block;width:100%;max-width:640px;height:auto;aspect-ratio:640/130;background:#171b1d;color:#171b1d;border:0">`
     : `<div style="padding:26px 36px 0"><div style="font-size:20px;font-weight:200;color:#f4f5f7;letter-spacing:0.02em">J Production</div><div style="margin-top:4px;font-size:10px;letter-spacing:1.2px;color:#c4cbd4">Team of Premium Chauffeur Service</div></div>`
+  if(customer) return renderJourneyCustomerEmail({reference,total,details,headerBanner,attachments,declined:status==='declined'})
   const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head>
 <body style="margin:0;padding:24px 12px;background:#f0f2ef;font-family:'Helvetica Neue',Arial,Helvetica,sans-serif;color:#202723">
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;background:#ffffff;border:1px solid #e1e5df;border-collapse:collapse">
@@ -242,12 +244,13 @@ export function createOperatorNotifier({
   return { enabled, deliver, to: recipient }
 }
 
-// Same branded layout; only the audience-specific wording differs.
+// Customer confirmation and decline use the same visual language.
+// Decline template is render-only until the approval/outbox workflow is implemented.
 export function buildCustomerConfirmation(snapshot) {
-  const journeys=snapshot.journeys.map(d=>({ ...d,
-    service:catalog.services.find(s=>s.id===d.service)?.name||d.service,
-    vehicle:catalog.vehicles.find(v=>v.id===d.vehicle)?.name||d.vehicle,
-  }))
   return buildOperatorEmail({reference:snapshot.reference,status:'confirmed',total:snapshot.total,
-    details:{...snapshot,journeys},audience:'customer'})
+    details:snapshot,audience:'customer'})
+}
+export function buildCustomerDecline(snapshot) {
+  return buildOperatorEmail({reference:snapshot.reference,status:'declined',total:null,
+    details:snapshot,audience:'customer'})
 }
