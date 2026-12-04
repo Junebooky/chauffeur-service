@@ -45,6 +45,6 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     trackPageView('/' + locale + '/', meta.title, locale)
     return () => { document.documentElement.lang = 'en' }
   }, [locale])
-  const t = useCallback((english: string) => locale === 'ko' ? (Object.hasOwn(ko, english) ? ko[english] : english) : english, [locale])
+  const t = useCallback((english: string) => locale === 'ko' ? (Object.prototype.hasOwnProperty.call(ko, english) ? ko[english] : english) : english, [locale])
   return <Context.Provider value={{ locale, setLocale, t }}>{children}</Context.Provider>
 }

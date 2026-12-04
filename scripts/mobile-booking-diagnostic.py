@@ -1,0 +1,109 @@
+"""Read-only mobile booking audit. All API calls are intercepted; no production booking or email."""
+from pathlib import Path
+import subprocess, json, time, urllib.request
+from playwright.sync_api import sync_playwright, expect
+ROOT=Path(__file__).resolve().parents[1]
+BASE='http://127.0.0.1:4189'
+PLACES=json.loads((ROOT/'server/popular-places.json').read_text())
+VEHICLES=json.loads((ROOT/'src/catalog.json').read_text())['vehicles']
+def audit(browser, label, lang, legacy=False):
+    page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,locale='ko-KR' if lang=='ko' else 'en-US',timezone_id='Asia/Seoul',reduced_motion='reduce')
+    errors=[]
+    submitted=[]
+    resolved=[]
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    if legacy: page.add_init_script("Object.defineProperty(AbortSignal,'timeout',{value:undefined,configurable:true}); Object.defineProperty(Crypto.prototype,'randomUUID',{value:undefined,configurable:true}); Object.defineProperty(Object,'hasOwn',{value:undefined,configurable:true})")
+    def route(r):
+        req=r.request
+        url=req.url
+        if '/api/availability?' in url:
+            from urllib.parse import urlparse,parse_qs
+            q=parse_qs(urlparse(url).query)
+            dates=q['dates'][0].split(',')
+            times=q['times'][0].split(',')
+            vehicles=[{'id':v['id'],'available':True} for v in VEHICLES]
+            return r.fulfill(json={'bookingSubmissionReady':True,'usdRate':0.000749,'days':[{'date':d,'time':t,'vehicles':vehicles} for d,t in zip(dates,times)]})
+        if '/api/places/' in url:
+            body=req.post_data_json or {}
+            def localized(p):
+                name=p['nameKo'] if lang=='ko' else p['name']
+                address=p['addressKo'] if lang=='ko' else p['address']
+                return {'id':p['id'],'name':name,'address':address,'displayAddress':address,'latitude':p['latitude'],'longitude':p['longitude'],'source':'popular'}
+            if url.endswith('/resolve'):
+                resolved.append(body['id'])
+                return r.fulfill(json=localized(next(p for p in PLACES if p['id']==body['id'])))
+            return r.fulfill(json={'mode':'popular','results':[localized(p) for p in PLACES[:8]],'notice':None})
+        if url.endswith('/api/reservations'):
+            body=req.post_data_json
+            submitted.append(body)
+            price=220000+sum({'nameSign':50000,'englishDriver':100000}.get(o,0) for o in body['options'])
+            days=[dict(d,total=price) for d in body['journeys']]
+            return r.fulfill(status=201,json={'reference':'CH-AUDIT-ONLY','status':'pending','total':price*len(days),'quoteRequired':False,'journeys':days,**{k:body[k] for k in ['date','time','vehicle','service']}})
+        return r.fulfill(json={'rate':0.000749,'results':[]})
+    page.route('**/api/**',route)
+    try:
+        page.goto(BASE+'/'+lang+'/',wait_until='domcontentloaded')
+        expect(page.locator('[data-search-fallback]')).to_have_count(0)
+        page.locator('.hero-book-link').tap()
+        page.locator('.booking-glass-trigger').tap()
+        expect(page.locator('.booking-panel')).to_be_visible()
+        print(label,'opened booking',flush=True)
+        pickup=page.locator('input[name="pickup"]')
+        pickup.tap()
+        first=page.get_by_role('option').filter(has_text=PLACES[0]['nameKo' if lang=='ko' else 'name']).first
+        first.tap()
+        expect(page.locator('.address-help.resolved')).to_have_count(1)
+        dest=page.locator('input[name="destination"]')
+        dest.tap()
+        page.get_by_role('option').filter(has_text=PLACES[5]['nameKo' if lang=='ko' else 'name']).first.tap()
+        expect(page.locator('.address-help.resolved')).to_have_count(2)
+        print(label,'both locations confirmed',flush=True)
+        cta=page.locator('.booking-outer-buttons button[type="submit"]')
+        cta.tap()
+        expect(page.locator('.fleet-selector')).to_be_visible()
+        sign=page.get_by_role('switch').filter(has_text='피켓 서비스' if lang=='ko' else 'Name Sign Service')
+        driver=page.get_by_role('switch').filter(has_text='영어 가능 의전기사' if lang=='ko' else 'English-Speaking Chauffeur')
+        expect(sign).to_have_attribute('aria-checked','false')
+        sign.tap()
+        expect(sign).to_have_attribute('aria-checked','true')
+        driver.tap()
+        expect(driver).to_have_attribute('aria-checked','true')
+        sign.tap()
+        expect(sign).to_have_attribute('aria-checked','false')
+        sign.tap()
+        cta.tap()
+        expect(page.locator('input[name="name"]')).to_be_visible()
+        page.locator('input[name="name"]').fill('Mobile Audit')
+        page.locator('input[name="email"]').fill('audit@example.invalid')
+        page.locator('input[name="phone"]').fill('+82 10 1234 5678')
+        page.locator('input[name="consent"]').check()
+        expect(cta).to_be_enabled()
+        cta.tap()
+        expect(page.locator('.booking-confirmation-reference')).to_contain_text('CH-AUDIT-ONLY')
+        assert len(submitted)==1 and submitted[0]['consent'] is True
+        assert set(submitted[0]['options'])=={'nameSign','englishDriver'}
+        expect(page.locator('.booking-confirmation-stats')).to_contain_text('370,000')
+        assert len(resolved)==2
+        assert not errors,errors
+        print(label,'PASS complete mobile touch booking including mocked POST and confirmation',flush=True)
+    finally:
+        page.close()
+server=subprocess.Popen(['node','node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4189','--strictPort'],cwd=ROOT)
+try:
+    for _ in range(100):
+        try:
+            with urllib.request.urlopen(BASE+'/en/',timeout=1) as r:
+                if r.status==200:break
+        except OSError: time.sleep(.1)
+    else: raise RuntimeError('Preview did not start')
+    with sync_playwright() as p:
+        for engine in [p.chromium,p.webkit]:
+            browser=engine.launch()
+            try:
+                for lang in ['en','ko']:audit(browser,engine.name+' '+lang,lang)
+                audit(browser,engine.name+' legacy API simulation EN','en',True)
+                audit(browser,engine.name+' legacy API simulation KO','ko',True)
+            finally:browser.close()
+finally:
+    server.terminate()
+    server.wait(timeout=10)

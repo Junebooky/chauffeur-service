@@ -33,6 +33,7 @@ const ko = Object.freeze({
   "CONT.": "계속",
   "Quote on request": "별도 견적",
   "English-Speaking Chauffeur": "영어 가능 의전기사",
+  "Name Sign Service": "피켓 서비스",
   "Additional Stop": "경유지 추가",
   "YOUR RESERVATION REQUEST": "예약 요청 내역",
   "Chauffeur Itinerary": "운행 일정표",
@@ -46,7 +47,7 @@ const ko = Object.freeze({
   "Reservation request saved · Awaiting confirmation · No payment taken": "예약 요청 접수 완료 · 확정 대기 · 결제 내역 없음"
 })
 export function documentCopy(locale, english) {
-  return locale === 'ko' && Object.hasOwn(ko, english) ? ko[english] : english
+  return locale === 'ko' && Object.prototype.hasOwnProperty.call(ko, english) ? ko[english] : english
 }
 export function documentDate(locale, value) {
   return locale === 'ko' ? String(value ?? '').replace(/-/g,'.') : String(value ?? '')

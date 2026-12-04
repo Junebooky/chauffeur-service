@@ -1,5 +1,6 @@
 import { curatedLabels } from './i18n/curated-places.mjs'
 import { useLocale } from './i18n/provider'
+import { newBookingId, withBookingTimeout } from './booking-compat.mjs'
 import { Fragment, useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Check, LoaderCircle, MapPin, Navigation, Search, TrainFront } from 'lucide-react'
@@ -49,7 +50,7 @@ export default function AddressSearch({
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
-  const session = useRef(crypto.randomUUID())
+  const session = useRef(newBookingId())
   const requestVersion = useRef(0)
   const justCompletedComposition = useRef(false)
   const composing = useRef(false)
@@ -222,9 +223,10 @@ export default function AddressSearch({
     setResolving(true)
     setError('')
     try {
-      const response = await fetch('/api/places/resolve', {
+      const selected = await withBookingTimeout(10000, async (signal) => {
+        const response = await fetch('/api/places/resolve', {
         method: 'POST',
-        signal: AbortSignal.timeout(10000),
+        signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           id: suggestion.id,
@@ -237,10 +239,12 @@ export default function AddressSearch({
       const selected = await response.json()
       if (!response.ok)
         throw new Error(selected.error || 'We could not confirm this address.')
+        return selected
+      })
       if (version !== requestVersion.current) return
       onChange(selected.name, selected)
       setOpen(false)
-      session.current = crypto.randomUUID()
+      session.current = newBookingId()
     } catch (err) {
       if (version === requestVersion.current)
         setError(

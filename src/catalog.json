@@ -104,6 +104,12 @@
       "price": 100000
     },
     {
+      "id": "nameSign",
+      "name": "Name Sign Service",
+      "description": "A personalized welcome sign at your pickup location.",
+      "price": 50000
+    },
+    {
       "id": "extraStop",
       "name": "Additional Stop",
       "description": "Add a scheduled pickup or meeting stop along your route.",

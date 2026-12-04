@@ -27,9 +27,11 @@ jobs:
       - name: Install browser test dependencies
         run: |
           python3 -m pip install playwright
-          python3 -m playwright install --with-deps chromium
+          python3 -m playwright install --with-deps chromium webkit
       - name: Customer locale responsive checks
         run: python3 scripts/customer-locale-browser.py
+      - name: Mobile touch booking diagnostic (no real API calls)
+        run: python3 scripts/mobile-booking-diagnostic.py
       - name: Upload locale screenshots
         if: always()
         uses: actions/upload-artifact@v4

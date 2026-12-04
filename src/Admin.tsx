@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, ChevronDown, ClipboardList, Copy, FileText, LayoutDashboard, LogOut, Mail, RefreshCw, Search, ShieldCheck, X } from 'lucide-react'
 import AdminSchedule from './AdminSchedule'
+import { bookingOptionLabels } from './booking-options.mjs'
 import AdminMail from './AdminMail'
 import AdminContent from './AdminContent'
 import { AdminNotes, EditContact, EditJourney, dispatchSummary } from './AdminBookingTools'
@@ -17,6 +18,7 @@ type Reservation = {
   id:string; reference:string;customer_name:string;customer_email:string;customer_phone:string;
   status:string;customer_type:string;quoted_total:number|null;quote_required:boolean;created_at:string;tax_included:boolean|null;
   contact_method:string;messenger_contact:string|null; company_name:string|null;updated_at:string;internal_note:string|null;
+  options?: string[]; request_payload?: {options?: string[]};
 }
 type Journey = {
   id:string;reservation_id:string;position:number;service_date:string;pickup_time:string;
@@ -238,7 +240,7 @@ export default function Admin(){
   }
   const copyDispatch=async()=>{
     if(!current)return
-    try{await navigator.clipboard.writeText(dispatchSummary(current.reference,days));setMessage('운행 정보를 복사했어요. 필요한 업체나 기사에게 전달해 주세요.')}
+    try{await navigator.clipboard.writeText(dispatchSummary(current.reference,days,current.options??current.request_payload?.options??[]));setMessage('운행 정보를 복사했어요. 필요한 업체나 기사에게 전달해 주세요.')}
     catch{setError('복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.')}
   }
   const stats=[
@@ -336,7 +338,7 @@ export default function Admin(){
                     <div className="admin-money"><span>이 날짜의 서비스 요금</span><strong>{moneyKo(d.quoted_amount)}</strong></div>
                     {canRevise&&<EditJourney key={d.id+current.updated_at} day={d} reservation={current} save={saveEdit} busy={pending}/>}
                   </div>)}</section>
-                  <section className="admin-section"><h3>예약 요금</h3><div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
+                  <section className="admin-section"><h3>예약 요금</h3>{bookingOptionLabels(current.options??current.request_payload?.options??[],'ko').map(label=><div className="admin-money" key={label}><span>{label}</span><small>전 일정 · 선택됨</small></div>)}<div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
                   {operatorNotice&&<section className="admin-section"><h3><Mail size={16}/> 회사 접수 이메일</h3><div className="admin-money"><span>예약 접수 알림</span><strong>{deliveryLabels[operatorNotice.status]}</strong></div>
                     {operatorNotice.status==='sending'&&<p className="admin-ko-caption">중복 발송을 막기 위해 보낸 메일부터 확인해 주세요.</p>}
                     {canEdit&&['pending','failed'].includes(operatorNotice.status)&&<button type="button" className="admin-secondary" disabled={pending} onClick={()=>void retryOperator()}>접수 이메일 보내기</button>}

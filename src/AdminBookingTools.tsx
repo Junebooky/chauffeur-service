@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react'
 import { useState } from 'react'
 import catalog from './catalog.json'
+import { bookingOptionLabels } from './booking-options.mjs'
 import { serviceKo, vehicleKo, dateKo } from './admin-locale'
 export type EditReservation={id:string;reference:string;customer_name:string;customer_email:string;customer_phone:string;tax_included:boolean|null;updated_at:string;internal_note:string|null}
 export type EditDay={id:string;service_date:string;pickup_time:string;service_code:string;vehicle_class:string;pickup_address:string;destination_address:string;flight_number:string|null;quoted_amount:number|null;stops?:Array<{location:string;place?:{name?:string}}>}
@@ -47,8 +48,8 @@ export function AdminNotes({reservation:r,save,loadHistory,busy,canEdit}:{reserv
   </div>
  </section>
 }
-export function dispatchSummary(reference:string,days:EditDay[]){
- return ['■ Chauffeur 운행 요청','예약번호: '+reference,...days.flatMap((d,i)=>[
+export function dispatchSummary(reference:string,days:EditDay[],options:string[] = []){
+ return ['■ Chauffeur 운행 요청','예약번호: '+reference,...(options.length?['추가 옵션 (전 일정): '+bookingOptionLabels(options,'ko').join(', ')]:[]),...days.flatMap((d,i)=>[
   '', 'DAY '+String(i+1).padStart(2,'0')+' · '+d.service_date+' '+d.pickup_time.slice(0,5)+' KST',
   '서비스: '+serviceKo(d.service_code),'차종: '+vehicleKo(d.vehicle_class),
   '출발지: '+d.pickup_address,...(d.stops||[]).map(s=>'경유지: '+(s.place?.name||s.location)),

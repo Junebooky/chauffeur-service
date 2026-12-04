@@ -27,6 +27,7 @@ import {
 import catalog from './catalog.json'
 import { bookingRate, REGION_LABELS } from './regional-pricing.mjs'
 import AddressSearch from './AddressSearch'
+import { newBookingId } from './booking-compat.mjs'
 import type { Place } from './AddressSearch'
 import GlassSelect from './GlassSelect'
 import GlassTimeInput from './GlassTimeInput'
@@ -350,7 +351,7 @@ export default function Booking({
   const [exportError, setExportError] = useState('')
   const [availabilityVersion, setAvailabilityVersion] = useState(0)
   const form = useRef<HTMLFormElement>(null)
-  const idempotency = useRef(crypto.randomUUID())
+  const idempotency = useRef(newBookingId())
   const heading = useRef<HTMLHeadingElement>(null)
   const successHeading = useRef<HTMLHeadingElement>(null)
   const glassTrigger = useRef<HTMLButtonElement>(null)
@@ -1150,7 +1151,7 @@ export default function Booking({
                       setMessengerContact('')
                       setUsePhoneForMessenger(false)
                       setConsent(false)
-                      idempotency.current = crypto.randomUUID()
+                      idempotency.current = newBookingId()
                       setAvailabilityVersion((v) => v + 1)
                     }}
                   >

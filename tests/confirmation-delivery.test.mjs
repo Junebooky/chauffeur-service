@@ -138,3 +138,11 @@ test('regional multi-day confirmation preserves approved amounts and refuses mis
  const agreed={...snapshot,total:1000000,journeys:[{...journeys[0],total:1000000}]}
  assert.equal(confirmationPreview(agreed).total,1000000)
 })
+
+test('name sign appears in operator and bilingual customer confirmation documents',()=>{
+ const snapshot={...sample,options:['nameSign'],total:350000,journeys:[{...sample.journeys[0],total:350000}]}
+ assert.match(buildOperatorEmail({reference:snapshot.reference,total:snapshot.total,details:snapshot}).html,/Name Sign Service/)
+ assert.match(buildCustomerConfirmation(snapshot).html,/Name Sign Service/)
+ assert.match(buildCustomerConfirmation({...snapshot,preferredLocale:'ko'}).html,/피켓 서비스/)
+ assert.ok(buildConfirmationPdf(snapshot).toString('latin1').includes(Buffer.from('Name Sign Service').toString('hex')))
+})

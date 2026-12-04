@@ -80,9 +80,9 @@ test('production booking RPC receives exact daily rates and null total for mixed
  const date=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
  const first={date:date(20),time:'09:00',service:'airport',vehicle:'g90',pickupPlace:{id:'curated:icn-t2'},destinationPlace:{id:'curated:four-seasons'}}
  const second={...first,date:date(21),service:'day',vehicle:'staria'}
- const submit=async(journeys)=>{
+ const submit=async(journeys,options=[])=>{
    const r=fakeResponse()
-   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options:[],total:1}},r)
+   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options,total:1}},r)
    assert.equal(r.statusCode,201,JSON.stringify(r.payload))
    return r.payload
  }
@@ -97,5 +97,11 @@ test('production booking RPC receives exact daily rates and null total for mixed
    assert.equal(mixed.quoteRequired,true)
    assert.equal(calls[1].p_customer.total,null)
    assert.deepEqual(calls[1].p_days.map(d=>d.total),[400000,null])
+   const sign=await submit([first],['nameSign'])
+   assert.equal(sign.total,450000)
+   assert.deepEqual(calls[2].p_customer.options,['nameSign'])
+   const both=await submit([first,second],['englishDriver','nameSign'])
+   assert.equal(both.total,1130000)
+   assert.deepEqual(calls[3].p_days.map(d=>d.total),[550000,580000])
  }finally{globalThis.fetch=original;for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k]}}
 })

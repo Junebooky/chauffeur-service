@@ -759,3 +759,15 @@ test('regional prices are recalculated from verified routes and off-window reque
     assert.equal(day.status, 201)
     assert.equal(day.data.total, 800000)
   }))
+
+test('name sign option is priced by the server and combines with an English-speaking chauffeur', () =>
+  withServer(async ({ post }) => {
+    const airport={...valid,service:'airport',vehicle:'g90',options:['nameSign'],total:1}
+    const sign=await post(airport)
+    assert.equal(sign.status,201)
+    assert.equal(sign.data.total,450000)
+    const both=await post({...airport,options:['englishDriver','nameSign']})
+    assert.equal(both.status,201)
+    assert.equal(both.data.total,550000)
+    assert.equal((await post({...airport,options:['nameSign','nameSign']})).status,400)
+  }))
