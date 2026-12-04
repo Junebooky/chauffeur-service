@@ -225,20 +225,20 @@ export default function AddressSearch({
     try {
       const selected = await withBookingTimeout(10000, async (signal) => {
         const response = await fetch('/api/places/resolve', {
-        method: 'POST',
-        signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: suggestion.id,
-          sessionToken: session.current,
-          locale,
-        }),
-      })
-      if (!(response.headers.get('content-type') || '').includes('application/json'))
-        throw new Error('Address confirmation is unavailable. Please try again.')
-      const selected = await response.json()
-      if (!response.ok)
-        throw new Error(selected.error || 'We could not confirm this address.')
+          method: 'POST',
+          signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: suggestion.id,
+            sessionToken: session.current,
+            locale,
+          }),
+        })
+        if (!(response.headers.get('content-type') || '').includes('application/json'))
+          throw new Error('Address confirmation is unavailable. Please try again.')
+        const selected = await response.json()
+        if (!response.ok)
+          throw new Error(selected.error || 'We could not confirm this address.')
         return selected
       })
       if (version !== requestVersion.current) return

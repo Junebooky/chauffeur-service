@@ -140,7 +140,7 @@ test('minimal operations workspace uses real reservation data and keeps dispatch
   const migration=readFileSync(new URL('../docs/sql/booking-edit-v1.sql',import.meta.url),'utf8')
   assert.match(source,/AdminSchedule mode=\{tab\} reservations=\{reservations\}/)
   assert.match(source,/expected_updated_at:current.updated_at/)
-  assert.match(source,/navigator.clipboard.writeText\(dispatchSummary\(current.reference,days\)\)/)
+  assert.match(source,/navigator.clipboard.writeText\(dispatchSummary\(current.reference,days,current.options\?\?current.request_payload\?\.options\?\?\[\]\)\)/)
   assert.match(schedule,/timeZone:'Asia\/Seoul'/)
   assert.match(schedule,/openBooking\(r.id\)/)
   assert.match(tools,/관리자만 볼 수 있어요/)
