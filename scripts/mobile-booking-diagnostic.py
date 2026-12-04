@@ -6,8 +6,8 @@ ROOT=Path(__file__).resolve().parents[1]
 BASE='http://127.0.0.1:4189'
 PLACES=json.loads((ROOT/'server/popular-places.json').read_text())
 VEHICLES=json.loads((ROOT/'src/catalog.json').read_text())['vehicles']
-def audit(browser, label, lang, legacy=False):
-    page=browser.new_page(viewport={'width':390,'height':844},is_mobile=True,has_touch=True,locale='ko-KR' if lang=='ko' else 'en-US',timezone_id='Asia/Seoul',reduced_motion='reduce')
+def audit(browser, label, lang, legacy=False, width=390, height=844):
+    page=browser.new_page(viewport={'width':width,'height':height},is_mobile=True,has_touch=True,locale='ko-KR' if lang=='ko' else 'en-US',timezone_id='Asia/Seoul',reduced_motion='reduce')
     errors=[]
     submitted=[]
     resolved=[]
@@ -41,12 +41,31 @@ def audit(browser, label, lang, legacy=False):
             return r.fulfill(status=201,json={'reference':'CH-AUDIT-ONLY','status':'pending','total':price*len(days),'quoteRequired':False,'journeys':days,**{k:body[k] for k in ['date','time','vehicle','service']}})
         return r.fulfill(json={'rate':0.000749,'results':[]})
     page.route('**/api/**',route)
+    def check_layout(stage):
+        close=page.locator('.booking-glass-close')
+        expect(close).to_be_visible()
+        close.scroll_into_view_if_needed()
+        assert close.evaluate("""el => {
+          const a=el.getBoundingClientRect();
+          const b=el.nextElementSibling.getBoundingClientRect();
+          return a.width>=44 && a.height>=44 && a.bottom<=b.top+1 &&
+            a.left>=-1 && a.right<=innerWidth+1;
+        }"""), 'Close overlaps booking content: '+stage
+        assert page.locator('.booking-panel').evaluate("el => el.scrollWidth<=el.clientWidth+2"), 'Booking panel horizontal overflow: '+stage
+
     try:
         page.goto(BASE+'/'+lang+'/',wait_until='domcontentloaded')
         expect(page.locator('[data-search-fallback]')).to_have_count(0)
         page.locator('.hero-book-link').tap()
         page.locator('.booking-glass-trigger').tap()
         expect(page.locator('.booking-panel')).to_be_visible()
+        check_layout('schedule')
+        next_month=page.locator('.calendar-heading button').last
+        month=page.locator('.calendar-heading').inner_text()
+        next_month.tap()
+        assert page.locator('.calendar-heading').inner_text()!=month
+        page.locator('.calendar-heading button').first.tap()
+        expect(page.locator('.calendar-heading')).to_have_text(month)
         print(label,'opened booking',flush=True)
         pickup=page.locator('input[name="pickup"]')
         pickup.tap()
@@ -61,6 +80,7 @@ def audit(browser, label, lang, legacy=False):
         cta=page.locator('.booking-outer-buttons button[type="submit"]')
         cta.tap()
         expect(page.locator('.fleet-selector')).to_be_visible()
+        check_layout('vehicle')
         overtime=page.locator('#booking-vehicle-overtime-trigger')
         rates=page.locator('#booking-vehicle-overtime-panel')
         expect(overtime).to_have_attribute('aria-expanded','false')
@@ -91,6 +111,7 @@ def audit(browser, label, lang, legacy=False):
         sign.tap()
         cta.tap()
         expect(page.locator('input[name="name"]')).to_be_visible()
+        check_layout('details')
         summary_rates=page.locator('#booking-details-overtime-panel')
         summary_trigger=page.locator('#booking-details-overtime-trigger')
         expect(summary_rates).to_be_hidden()
@@ -134,6 +155,8 @@ try:
                 for lang in ['en','ko']:audit(browser,engine.name+' '+lang,lang)
                 audit(browser,engine.name+' legacy API simulation EN','en',True)
                 audit(browser,engine.name+' legacy API simulation KO','ko',True)
+                audit(browser,engine.name+' compact EN 360','en',False,360,800)
+                audit(browser,engine.name+' compact KO 360','ko',False,360,800)
             finally:browser.close()
 finally:
     server.terminate()

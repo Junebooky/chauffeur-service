@@ -88,7 +88,8 @@
       "fix/retire-extra-stop-option": false,
       "feature/pricing-overtime-disclosure": false,
       "feature/booking-overtime-disclosure": false,
-      "feature/booking-pricing-policy-snapshot": false
+      "feature/booking-pricing-policy-snapshot": false,
+      "feature/mobile-layout-policy-reconfirmation": false
     }
   },
   "headers": [

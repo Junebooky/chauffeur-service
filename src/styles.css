@@ -11781,3 +11781,46 @@ h3 {
 [data-search-fallback] .initial-search-overview { max-width:800px; margin:0 auto; padding:calc(var(--header) + 24px) var(--gutter) 40px; color:#e9eae7; line-height:1.7; min-height:100dvh; }
 [data-search-fallback] .initial-search-overview a { color:inherit; }
 @media (min-width:1001px) and (max-width:1150px) { [data-search-fallback] a.language-switcher { display:flex; flex-shrink:0; white-space:nowrap; } }
+
+/* A dedicated mobile close row prevents overlap with any booking step.
+   The visible ring is 30px while the touch target remains 44px. */
+@media (max-width: 960px) {
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close {
+    position: relative !important;
+    inset: auto !important;
+    align-self: flex-end;
+    flex: 0 0 44px;
+    width: 44px !important;
+    height: 44px !important;
+    margin: 4px 8px 2px 0;
+    border: 0 !important;
+    background: transparent !important;
+    min-width: 44px;
+    isolation: isolate;
+  }
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(255,255,255,.16);
+    background: rgba(255,255,255,.04);
+    border-radius: 50%;
+    z-index: -1;
+  }
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close svg {
+    width: 15px;
+    height: 15px;
+  }
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close + .booking-glass-content {
+    height: auto;
+    max-height: none;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close + .booking-glass-content .booking-panel .booking-fields {
+    padding-top: 12px !important;
+  }
+  #reservation .booking-glass-stage.is-expanded .booking-glass-close + .booking-glass-content .schedule-date-col {
+    padding-top: 0;
+  }
+}
