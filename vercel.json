@@ -86,7 +86,8 @@
       "fix/mobile-booking-diagnostic": false,
       "fix/booking-notification-latency": false,
       "fix/retire-extra-stop-option": false,
-      "feature/pricing-overtime-disclosure": false
+      "feature/pricing-overtime-disclosure": false,
+      "feature/booking-overtime-disclosure": false
     }
   },
   "headers": [

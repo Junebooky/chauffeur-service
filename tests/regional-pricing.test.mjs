@@ -41,3 +41,14 @@ test('trusted region metadata handles formatted address variation and never uses
   assert.equal(bookingRate({...day,vehicle:'sprinter_519'}).quoteRequired,true)
   assert.equal(bookingRate({...day,service:'hourly'}).total,380000)
 })
+
+import { overtimeTiers } from '../src/regional-pricing.mjs'
+test('overtime disclosure groups follow the selected vehicles, deduplicate and never guess unknown rates',()=>{
+  assert.deepEqual(overtimeTiers(['staria','carnival_limousine']),['standard'])
+  assert.deepEqual(overtimeTiers(['g90','sprinter_319','g90']),['premium'])
+  assert.deepEqual(overtimeTiers(['g90','staria','carnival_limousine']),['standard','premium'])
+  assert.deepEqual(overtimeTiers(['sprinter_519','unknown']),[])
+  assert.deepEqual(overtimeTiers([]),[])
+  assert.equal(bookingRate({...day,vehicle:'g90'}).total,800000)
+  assert.equal(bookingRate({...day,time:'10:00'}).quoteRequired,true)
+})

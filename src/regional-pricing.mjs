@@ -90,3 +90,10 @@ export const OVERTIME_RATE_BANDS = Object.freeze([
   Object.freeze({ start: '22:00', end: '06:00', standard: 80000, premium: 100000 }),
 ])
 export const EXCESS_MILEAGE_RATE = Object.freeze({ thresholdKm: 125, perKm: 500 })
+
+// Return only the rate groups represented in the selected itinerary.
+// Unpriced legacy or unknown vehicles must not inherit an unrelated rate.
+export function overtimeTiers(vehicleIds) {
+  const selected = new Set(vehicleIds.map(vehicleTier))
+  return ['standard', 'premium'].filter(tier => selected.has(tier))
+}

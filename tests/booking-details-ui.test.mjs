@@ -90,3 +90,14 @@ test('initial and daily service dropdowns share Liquid Metal labels with the iti
   assert.match(css, /:is\(\.booking-screen, \.glass-select-menu\) \.service-tone\.service-tone-airport/)
   assert.match(css, /:is\(\.booking-screen, \.glass-select-menu\) \.service-tone\.service-tone-day/)
 })
+
+test('booking discloses the active vehicle and all selected itinerary rate groups without changing the total', () => {
+  const component = readFileSync(join(root,'src/components/ui/OvertimeRates.tsx'),'utf8')
+  assert.match(booking, /<OvertimeRates context="vehicle" vehicleIds=\{\[activeVehicle\]\}/)
+  assert.match(booking, /<OvertimeRates context="details" vehicleIds=\{journeys\.map\(day => day.vehicle\)\}/)
+  assert.ok(booking.indexOf('context="details"') > booking.indexOf('className="summary-total"'))
+  assert.match(booking, /I understand that overtime and excess mileage charges may apply\./)
+  assert.equal((booking.match(/name="consent"/g)||[]).length,1)
+  assert.match(component,/overtimeTiers\(vehicleIds\)/)
+  assert.match(component,/data-rate-tier=\{tier\}/)
+})

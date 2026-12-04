@@ -40,6 +40,7 @@ import DisplayHeading from './components/ui/DisplayHeading'
 import SectionEyebrow from './components/ui/SectionEyebrow'
 import ReservationButton from './components/ui/ReservationButton'
 import BookingCtaBeam from './components/ui/BookingCtaBeam'
+import OvertimeRates from './components/ui/OvertimeRates'
 import {
   trackBookingEmailFallback,
   trackBookingLead,
@@ -1710,6 +1711,7 @@ export default function Booking({
                             </button>
                           ))}
                         </div>
+                        <OvertimeRates context="vehicle" vehicleIds={[activeVehicle]} vehicleLabel={catalog.vehicles.find(item => item.id === activeVehicle)?.name} />
                       </div>
                     )}
                     {step === 2 && (
@@ -1864,7 +1866,7 @@ export default function Booking({
                             onChange={(e) => setConsent(e.target.checked)}
                           />
                           <span>
-                            {t("I consent to storing my details to arrange this reservation.")}
+                            {t("I consent to storing my details to arrange this reservation.")}{' '}{t("I understand that overtime and excess mileage charges may apply.")}
                           </span>
                         </label>
                         <button
@@ -2017,6 +2019,7 @@ export default function Booking({
                         {quoteRequired ? t('Quote on request') : money(total)}
                       </strong>
                     </div>
+                    {step === 2 && <OvertimeRates context="details" vehicleIds={journeys.map(day => day.vehicle)} />}
                     {quoteRequired && (
                       <p className="quote-note">
                         {t("This journey needs a tailored quote. TAX is not included.")}

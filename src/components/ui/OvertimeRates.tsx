@@ -1,14 +1,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Minus } from 'lucide-react'
 import { useLocale } from '../../i18n/provider'
-import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE } from '../../regional-pricing.mjs'
+import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, overtimeTiers, vehicleTier } from '../../regional-pricing.mjs'
 import { money } from '../../utils'
 
 /** Shared additional-charge disclosure; never modifies the booking total. */
-export default function OvertimeRates() {
+type Props = {
+  context?: 'pricing' | 'vehicle' | 'details'
+  vehicleIds?: string[]
+  vehicleLabel?: string
+}
+
+export default function OvertimeRates({ context = 'pricing', vehicleIds = [], vehicleLabel }: Props = {}) {
   const { t } = useLocale()
   const [expanded, setExpanded] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
+  const tiers = context === 'pricing' ? ['standard', 'premium'] as const : overtimeTiers(vehicleIds)
+  const unknown = context !== 'pricing' && vehicleIds.some(id => !vehicleTier(id))
+  const id = context === 'pricing' ? 'pricing-overtime' : 'booking-' + context + '-overtime'
+  const compact = context === 'details'
+  const groupLabels = { standard: 'Carnival / Staria', premium: 'G90L / Sprinter' } as const
 
   useEffect(() => {
     if (!expanded || !panel.current) return
@@ -24,40 +35,40 @@ export default function OvertimeRates() {
   }, [expanded])
 
   return (
-    <div className="pricing-overtime shrink-0 border-y border-white/20">
+    <div className={context === 'pricing' ? 'pricing-overtime shrink-0 border-y border-white/20' : 'booking-overtime shrink-0 min-w-0 border-t border-white/15'} data-rate-context={context}>
+      {compact && <p className="!m-0 pt-2 !font-sans text-[11px] font-light leading-relaxed text-white/70">{t('Overtime and excess mileage charges may apply.')}</p>}
       <button
-        id="pricing-overtime-trigger"
+        id={id + '-trigger'}
         type="button"
         aria-expanded={expanded}
-        aria-controls="pricing-overtime-panel"
+        aria-controls={id + '-panel'}
         onClick={() => setExpanded(value => !value)}
         className="flex min-h-[48px] w-full items-center justify-between gap-4 px-1 py-2 text-left focus-visible:outline-offset-[-3px]"
       >
         <span className="min-w-0">
-          <span className="block !font-sans text-[13px] font-normal text-white/90 sm:text-sm">{t('Overtime & Mileage Rates')}</span>
-          <span className="block !font-sans text-[11px] font-light text-white/65">{t('View additional service charges')}</span>
+          <span className="block !font-sans text-[13px] font-normal text-white/90 sm:text-sm">{t(compact ? 'View additional rates' : 'Overtime & Mileage Rates')}</span>
+          {!compact && <span className="block !font-sans text-[11px] font-light text-white/65">{vehicleLabel || t('View additional service charges')}</span>}
         </span>
         {expanded ? <Minus size={17} strokeWidth={1.3} className="shrink-0 text-white/70" aria-hidden="true" /> : <Plus size={17} strokeWidth={1.3} className="shrink-0 text-white/70" aria-hidden="true" />}
       </button>
-      <div id="pricing-overtime-panel" ref={panel} hidden={!expanded} role="region" aria-labelledby="pricing-overtime-trigger" className="scroll-mt-[calc(var(--header)+12px)] px-1 pb-3">
-        <table className="w-full table-fixed border-collapse !font-sans text-[11px] sm:text-xs">
+      <div id={id + '-panel'} ref={panel} hidden={!expanded} role="region" aria-labelledby={id + '-trigger'} className="scroll-mt-[calc(var(--header)+12px)] px-1 pb-3">
+        {tiers.length > 0 && <table className="w-full table-fixed border-collapse !font-sans text-[11px] sm:text-xs">
           <thead className="text-white/70">
             <tr className="border-b border-white/15">
-              <th scope="col" className="w-[32%] py-2 text-left font-normal">{t('Time (KST)')}</th>
-              <th scope="col" className="w-[34%] px-1 py-2 text-right font-normal">{t('Carnival / Staria')}</th>
-              <th scope="col" className="w-[34%] py-2 text-right font-normal">{t('G90L / Sprinter')}</th>
+              <th scope="col" className={tiers.length === 1 ? 'w-[50%] py-2 text-left font-normal' : 'w-[32%] py-2 text-left font-normal'}>{t('Time (KST)')}</th>
+              {tiers.map(tier => <th key={tier} scope="col" className="px-1 py-2 text-right font-normal">{t(groupLabels[tier])}</th>)}
             </tr>
           </thead>
           <tbody className="text-white/90">
             {OVERTIME_RATE_BANDS.map(band => (
               <tr key={band.start} className="border-b border-white/10">
                 <th scope="row" className="py-2 text-left font-normal tabular-nums">{band.start}–{band.end}</th>
-                <td className="px-1 py-2 text-right font-light tabular-nums whitespace-nowrap">{money(band.standard)}{t('/h')}</td>
-                <td className="py-2 text-right font-light tabular-nums whitespace-nowrap">{money(band.premium)}{t('/h')}</td>
+                {tiers.map(tier => <td key={tier} data-rate-tier={tier} className="px-1 py-2 text-right font-light tabular-nums whitespace-nowrap">{money(band[tier])}{t('/h')}</td>)}
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
+        {unknown && <p className="!m-0 py-2 text-xs text-white/70">{t('Overtime rates for other vehicles are available on request.')}</p>}
         <div className="flex items-center justify-between gap-3 py-3">
           <div>
             <span className="block !font-sans text-xs font-normal text-white/90">{t('Excess Mileage')}</span>
