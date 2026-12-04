@@ -1,6 +1,7 @@
 import catalog from '../src/catalog.json' with { type: 'json' }
 import { bookingRate } from '../src/regional-pricing.mjs'
 import { createHash } from 'node:crypto'
+import { waitUntil } from '@vercel/functions'
 import { validatePlaceSelection } from '../server/places-serverless.mjs'
 import { requestableDays } from '../server/requestable-availability.mjs'
 import { sendBookingNotification } from '../server/booking-notification.mjs'
@@ -13,7 +14,10 @@ const maxStops = 8
 // canonicalized server-side; Google Places selections carry an HMAC proof.
 const safePlace = (value, locale) => validatePlaceSelection(value, locale)
 
-export default async function handler(req, res) {
+// Inject the scheduler and notifier for isolated tests; production uses the
+// Vercel request lifecycle rather than an untracked background promise.
+export function createReservationHandler({defer=waitUntil,notify=sendBookingNotification}={}) {
+ return async function handler(req, res) {
   noCache(res)
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST')
@@ -126,8 +130,15 @@ export default async function handler(req, res) {
       }
     })
     if (result?.created) {
-      try{await sendBookingNotification(result.id)}
-      catch{console.error('Booking saved; operator email requires review.')}
+      // The outbox is persisted in the booking transaction. A mail failure
+      // must never change the successful booking response or cause a duplicate.
+      try {
+        defer(Promise.resolve().then(()=>notify(result.id)).catch(()=>{
+          console.error('Booking saved; operator email requires review.')
+        }))
+      } catch {
+        console.error('Booking saved; notification scheduling requires review.')
+      }
     }
     return res.status(result?.created?201:200).json({
       reference:result.reference,status:'pending',total:quoteRequired?null:total,
@@ -141,3 +152,6 @@ export default async function handler(req, res) {
     return fail(res,error)
   }
 }
+}
+
+export default createReservationHandler()

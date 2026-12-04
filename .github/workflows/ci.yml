@@ -14,6 +14,10 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      - name: Resolve pinned Vercel Functions lockfile (temporary validation)
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-exact @vercel/functions@3.9.6
+          node -e 'const l=require("./package-lock.json"); const old=JSON.parse(require("node:child_process").execSync("git show HEAD:package-lock.json")); const changed=Object.fromEntries(Object.entries(l.packages).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(old.packages[k]))); console.log("LOCK_DELTA="+JSON.stringify(changed))'
       - name: Install dependencies
         run: npm ci
       - name: TypeScript check

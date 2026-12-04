@@ -61,7 +61,7 @@ def audit(browser, label, lang, legacy=False):
         cta=page.locator('.booking-outer-buttons button[type="submit"]')
         cta.tap()
         expect(page.locator('.fleet-selector')).to_be_visible()
-        sign=page.get_by_role('switch').filter(has_text='피켓 서비스' if lang=='ko' else 'Name Sign Service')
+        sign=page.get_by_role('switch').filter(has_text='피켓 서비스' if lang=='ko' else 'Picket Service')
         driver=page.get_by_role('switch').filter(has_text='영어 가능 의전기사' if lang=='ko' else 'English-Speaking Chauffeur')
         expect(sign).to_have_attribute('aria-checked','false')
         sign.tap()

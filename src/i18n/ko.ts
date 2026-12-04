@@ -116,7 +116,7 @@ export const ko: Readonly<Record<string, string>> = {
   "Add-ons": "추가 옵션",
   "Add-ons · Per Day": "추가 옵션 · 1일 기준",
   "English-Speaking Chauffeur": "영어 가능 의전기사",
-  "Name Sign Service": "피켓 서비스",
+  "Picket Service": "피켓 서비스",
   "A personalized welcome sign at your pickup location.": "승차 장소에서 고객님의 이름이 적힌 피켓으로 맞이합니다.",
   "Dedicated VIP driver for international & corporate guests.": "외국인 VIP 및 기업 고객을 위한 영어 가능 전담 기사.",
   "Additional Stop": "경유지 추가",

@@ -83,7 +83,8 @@
       "feature/seo-release-ready": false,
       "feature/seo-integration": false,
       "feature/seo-foundation": false,
-      "fix/mobile-booking-diagnostic": false
+      "fix/mobile-booking-diagnostic": false,
+      "fix/booking-notification-latency": false
     }
   },
   "headers": [

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import bookingHandler from '../api/reservations.js'
+import { createReservationHandler } from '../api/reservations.js'
+const bookingHandler=createReservationHandler({defer:()=>{},notify:async()=>{}})
 import adminHandler from '../api/admin.js'
 import availabilityHandler from '../api/availability.js'
 import { readFileSync } from 'node:fs'
@@ -103,5 +104,52 @@ test('production booking RPC receives exact daily rates and null total for mixed
    const both=await submit([first,second],['englishDriver','nameSign'])
    assert.equal(both.total,1130000)
    assert.deepEqual(calls[3].p_days.map(d=>d.total),[550000,580000])
+ }finally{globalThis.fetch=original;for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k]}}
+})
+
+test('reservation responds without waiting for notification and only schedules newly saved requests',async()=>{
+ const keys=['SUPABASE_URL','SUPABASE_SECRET_KEY','SUPABASE_SERVICE_ROLE_KEY']
+ const before=Object.fromEntries(keys.map(k=>[k,process.env[k]])),original=globalThis.fetch
+ Object.assign(process.env,{SUPABASE_URL:'https://example.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_TEST'})
+ const id='a3cf6400-d7b5-4056-b47b-e9d49ee8a0a3'
+ let created=true,releaseMail,mailFinished=false,calls=0
+ const tasks=[]
+ const notify=async(savedId)=>{assert.equal(savedId,id);calls++;await new Promise(resolve=>{releaseMail=resolve});mailFinished=true}
+ const handler=createReservationHandler({defer:task=>tasks.push(task),notify})
+ const json=data=>({ok:true,text:async()=>JSON.stringify(data)})
+ globalThis.fetch=async(url)=>{
+  if(String(url).includes('rpc/check_booking_submission_limit_v1'))return json(true)
+  if(String(url).includes('rpc/create_booking_request_v1'))return json({id,reference:'CH-ASYNC',created})
+  throw Error('Unexpected request')
+ }
+ const req={method:'POST',headers:{'idempotency-key':'async-booking-test-123456'},body:{date:new Date(Date.now()+20*86400000).toISOString().slice(0,10),time:'09:00',service:'airport',vehicle:'g90',pickupPlace:{id:'curated:icn-t2'},destinationPlace:{id:'curated:four-seasons'},name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options:['nameSign']}}
+ try{
+  const res=fakeResponse()
+  await handler(req,res)
+  assert.equal(res.statusCode,201)
+  assert.equal(res.payload.total,450000)
+  assert.equal(res.payload.reference,'CH-ASYNC')
+  assert.equal(tasks.length,1)
+  assert.equal(mailFinished,false)
+  created=false
+  const replay=fakeResponse()
+  await handler(req,replay)
+  assert.equal(replay.statusCode,200)
+  assert.equal(tasks.length,1)
+  assert.equal(calls,1)
+  releaseMail()
+  await tasks[0]
+  assert.equal(mailFinished,true)
+  created=true
+  let rejected
+  const failing=createReservationHandler({defer:task=>{rejected=task},notify:async()=>{throw Error('Mail failure')}})
+  const result=fakeResponse()
+  await failing(req,result)
+  assert.equal(result.statusCode,201)
+  await rejected
+  const schedulingFailure=createReservationHandler({defer:()=>{throw Error('Scheduler unavailable')},notify:async()=>{}})
+  const last=fakeResponse()
+  await schedulingFailure(req,last)
+  assert.equal(last.statusCode,201)
  }finally{globalThis.fetch=original;for(const k of keys){if(before[k]===undefined)delete process.env[k];else process.env[k]=before[k]}}
 })

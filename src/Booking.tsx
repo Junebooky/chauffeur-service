@@ -871,12 +871,8 @@ export default function Booking({
         requestKey,
       })
     } catch (error) {
-      if (error instanceof TypeError) {
-        setAvailabilityIssue({
-          kind: 'unreachable',
-          message: 'The online reservation API is unavailable. You can email your enquiry instead.',
-        })
-      }
+      // A lost response does not mean the booking failed. Keep the online
+      // retry path and the same idempotency key, rather than switching to email.
       setError(
         error instanceof Error && error.name === 'AbortError'
           ? 'The request timed out. Please retry; your request will not be duplicated.'
