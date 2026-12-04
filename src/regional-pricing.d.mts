@@ -13,3 +13,5 @@ export function routeRegion(journey: PricingJourney): PricingRegion | null
 export function withinOperatingWindow(time: string, duration: number): boolean
 export function journeyRate(journey: PricingJourney, extras?: number): JourneyRate
 export function bookingRate(journey: PricingJourney, extras?: number): JourneyRate
+export const OVERTIME_RATE_BANDS: readonly Readonly<{start: string; end: string; standard: number; premium: number}>[]
+export const EXCESS_MILEAGE_RATE: Readonly<{thresholdKm: number; perKm: number}>

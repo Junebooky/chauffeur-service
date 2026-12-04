@@ -105,3 +105,23 @@ test('Custom shows four localized editorial examples without additional controls
     assert.ok(dictionary.includes(JSON.stringify(label) + ': '), `Missing Korean translation: ${label}`)
   }
 })
+
+import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE } from '../src/regional-pricing.mjs'
+test('one shared overtime disclosure follows the three-card carousel, with exact approved rates', () => {
+  const component = read('src/components/ui/OvertimeRates.tsx')
+  assert.equal((pricing.match(/<OvertimeRates\s*\/>/g)||[]).length,1)
+  assert.ok(pricing.indexOf('<OvertimeRates />') > pricing.indexOf('pricing-carousel-markers'))
+  assert.match(pricing,/overflow-y-auto/)
+  assert.match(component,/useState\(false\)/)
+  assert.match(component,/aria-expanded=\{expanded\}/)
+  assert.match(component,/hidden=\{!expanded\}/)
+  assert.match(component,/OVERTIME_RATE_BANDS\.map/)
+  assert.deepEqual(OVERTIME_RATE_BANDS,[
+    {start:'06:00',end:'09:00',standard:50000,premium:70000},
+    {start:'18:00',end:'22:00',standard:50000,premium:70000},
+    {start:'22:00',end:'06:00',standard:80000,premium:100000},
+  ])
+  assert.deepEqual(EXCESS_MILEAGE_RATE,{thresholdKm:125,perKm:500})
+  for(const key of ['Overtime & Mileage Rates','View additional service charges','Time (KST)','Carnival / Staria','G90L / Sprinter','Excess Mileage','All vehicles'])
+    assert.ok(read('src/i18n/ko.ts').includes(JSON.stringify(key)+': '))
+})

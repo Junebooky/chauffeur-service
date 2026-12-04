@@ -66,6 +66,28 @@ def check_pricing_window(page, width, locale):
         assert window.evaluate("el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 2"), 'Service time label overflow'
     expect(cards.nth(2).locator('.pricing-service-window')).to_have_count(0)
     page.screenshot(path=str(OUT/f'{width}-{locale}-pricing-window.png'))
+    trigger = page.locator('#pricing-overtime-trigger')
+    panel = page.locator('#pricing-overtime-panel')
+    expect(trigger).to_have_attribute('aria-expanded','false')
+    expect(panel).to_be_hidden()
+    expect(trigger).to_contain_text('초과시간 및 거리 요금' if locale == 'ko' else 'Overtime & Mileage Rates')
+    trigger.click()
+    expect(trigger).to_have_attribute('aria-expanded','true')
+    expect(panel).to_be_visible()
+    expect(panel.locator('tbody tr')).to_have_count(3)
+    for index, (time_band, standard, premium) in enumerate([('06:00–09:00','50,000','70,000'),('18:00–22:00','50,000','70,000'),('22:00–06:00','80,000','100,000')]):
+        row = panel.locator('tbody tr').nth(index)
+        expect(row).to_contain_text(time_band)
+        expect(row.locator('td').nth(0)).to_contain_text(standard)
+        expect(row.locator('td').nth(1)).to_contain_text(premium)
+    expect(panel).to_contain_text('125 km')
+    expect(panel).to_contain_text('500')
+    assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.left>=-2 && r.right<=innerWidth+2 && el.scrollWidth<=el.clientWidth+2 }"), 'Overtime panel horizontal overflow'
+    assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+3 }"), 'Overtime panel clipped by viewport'
+    page.screenshot(path=str(OUT/f'{width}-{locale}-overtime-expanded.png'))
+    trigger.click()
+    expect(panel).to_be_hidden()
+    expect(trigger).to_have_attribute('aria-expanded','false')
 
 def open_booking(page):
     nav = page.locator('.desktop-nav button').nth(2)

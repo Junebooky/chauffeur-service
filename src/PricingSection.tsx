@@ -5,6 +5,7 @@ import { regionalRate, SERVICE_REGIONS, REGION_LABELS } from './regional-pricing
 import { money } from './utils'
 import { customQuoteEmail } from './contact'
 import SectionEyebrow from './components/ui/SectionEyebrow'
+import OvertimeRates from './components/ui/OvertimeRates'
 import { trackContactClick, trackPricingSelect } from './analytics.mjs'
 
 type PricingSectionProps = {
@@ -213,7 +214,7 @@ export default function PricingSection({
     <section
       id="services"
       aria-labelledby="services-title"
-      className="relative flex min-h-dvh w-full snap-start snap-always flex-col overflow-hidden bg-[#050608] px-[clamp(20px,4.5vw,84px)] pt-[calc(var(--header)+24px)] pb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2rem))] antialiased select-none lg:h-dvh lg:pb-0"
+      className="relative flex min-h-dvh w-full snap-start snap-always flex-col overflow-x-hidden overflow-y-auto bg-[#050608] px-[clamp(20px,4.5vw,84px)] pt-[calc(var(--header)+24px)] pb-[max(3.5rem,calc(env(safe-area-inset-bottom,0px)+2rem))] antialiased select-none lg:h-dvh lg:pb-5"
     >
       {/* Full-bleed architectural lighting background */}
       <img
@@ -227,7 +228,7 @@ export default function PricingSection({
       />
 
       {/* Content Wrapper */}
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-[1380px] flex-1 flex-col gap-9 lg:gap-0">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1380px] shrink-0 flex-col gap-9 lg:min-h-full lg:gap-4">
         {/* Section Header positioned higher up */}
         <div className="pl-1">
           <div className="mb-3.5">
@@ -249,7 +250,7 @@ export default function PricingSection({
           role="region"
           aria-roledescription="carousel"
           aria-label="Pricing plans"
-          className="lg:my-auto"
+          className="shrink-0 lg:my-auto"
         >
           <div
             ref={trackRef}
@@ -411,6 +412,7 @@ export default function PricingSection({
             ))}
           </nav>
         </div>
+        <OvertimeRates />
       </div>
     </section>
   )

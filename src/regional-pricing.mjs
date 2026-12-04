@@ -80,3 +80,13 @@ export function bookingRate(journey, extras=0) {
   return {region:null,base,total:base+extras,quoteRequired:false}
 }
 export const REGION_LABELS = Object.freeze({gimpo:'Gimpo Airport',incheon:'Incheon Airport',metro:'Seoul Metropolitan Area',outside:'Outside Metropolitan Area'})
+
+// Published additional-charge rates only. Billing increments, daytime
+// extensions and service-specific mileage allowances are not yet settled.
+// Do not automatically add these rates to a reservation total.
+export const OVERTIME_RATE_BANDS = Object.freeze([
+  Object.freeze({ start: '06:00', end: '09:00', standard: 50000, premium: 70000 }),
+  Object.freeze({ start: '18:00', end: '22:00', standard: 50000, premium: 70000 }),
+  Object.freeze({ start: '22:00', end: '06:00', standard: 80000, premium: 100000 }),
+])
+export const EXCESS_MILEAGE_RATE = Object.freeze({ thresholdKm: 125, perKm: 500 })
