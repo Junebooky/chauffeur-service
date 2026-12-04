@@ -226,6 +226,8 @@ export const ko: Readonly<Record<string, string>> = {
   "RECENT FROM THIS TRIP": "이번 일정에서 선택한 장소",
   "PLACES IN SOUTH KOREA": "국내 장소 검색 결과",
   "POPULAR LOCATIONS": "주요 장소",
+  "Close location search": "장소 검색 닫기",
+  "Clear search": "검색어 지우기",
   "SUGGESTED PLACES": "추천 장소",
   "Confirming address…": "주소 확인 중…",
   "Finding your destination…": "장소 검색 중…",

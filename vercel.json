@@ -92,7 +92,8 @@
       "feature/mobile-layout-policy-reconfirmation": false,
       "feature/mobile-actions-overtime-preview": false,
       "fix/mobile-fullpage-scroll": false,
-      "fix/local-first-place-search": false
+      "fix/local-first-place-search": false,
+      "fix/mobile-place-sheet": false
     }
   },
   "headers": [

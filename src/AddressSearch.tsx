@@ -1,9 +1,9 @@
 import { curatedLabels, curatedPlaceForLocale, searchCuratedPlaces } from './i18n/curated-places.mjs'
 import { useLocale } from './i18n/provider'
 import { newBookingId, withBookingTimeout } from './booking-compat.mjs'
-import { Fragment, useEffect, useId, useRef, useState } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, LoaderCircle, MapPin, Navigation, Search, TrainFront } from 'lucide-react'
+import { Check, LoaderCircle, MapPin, Navigation, Search, TrainFront, X } from 'lucide-react'
 
 export type Place = {
   id: string
@@ -38,8 +38,8 @@ type Props = {
 export default function AddressSearch({
   name,
   label,
-  value,
-  place,
+  value: committedValue,
+  place: committedPlace,
   placeholder = 'Airport, hotel or address in any language',
   rightIcon = 'none',
   labelIcon = true,
@@ -50,11 +50,17 @@ export default function AddressSearch({
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
   const popup = useRef<HTMLDivElement>(null)
+  const sheet = useRef<HTMLDialogElement>(null)
+  const mobileInput = useRef<HTMLInputElement>(null)
+  const [mobile, setMobile] = useState(() => matchMedia('(max-width: 1023px) and (pointer: coarse)').matches)
+  const [draft, setDraft] = useState('')
   const session = useRef(newBookingId())
   const requestVersion = useRef(0)
   const justCompletedComposition = useRef(false)
   const composing = useRef(false)
   const [open, setOpen] = useState(false)
+  const value = mobile && open ? draft : committedValue
+  const place = mobile && open ? null : committedPlace
   const [loading, setLoading] = useState(false)
   const [resolving, setResolving] = useState(false)
   const [results, setResults] = useState<Suggestion[]>([])
@@ -69,6 +75,30 @@ export default function AddressSearch({
     width: 0,
     maxHeight: 280,
   })
+
+  useEffect(() => {
+    const media = matchMedia('(max-width: 1023px) and (pointer: coarse)')
+    const change = () => { requestVersion.current++; setResolving(false); setOpen(false); setMobile(media.matches) }
+    media.addEventListener('change', change)
+    return () => media.removeEventListener('change', change)
+  }, [])
+
+  const dismiss = () => {
+    requestVersion.current++
+    composing.current = false
+    setResolving(false)
+    setOpen(false)
+  }
+  const openSheet = () => {
+    setDraft(committedPlace ? '' : committedValue)
+    setOpen(true)
+  }
+  useLayoutEffect(() => {
+    const dialog = sheet.current
+    if (!mobile || !open || !dialog) return
+    dialog.showModal()
+    return () => { if (dialog.open) dialog.close() }
+  }, [mobile, open])
 
   // The bundled directory remains usable even when the Places API fails.
   // Reservation submission still canonicalizes curated IDs on the server.
@@ -101,11 +131,11 @@ export default function AddressSearch({
 
   useEffect(() => {
     input.current?.setCustomValidity(
-      value && !place
+      committedValue && !committedPlace
         ? t('Choose a place from the suggestions to confirm its address.')
         : '',
     )
-  }, [value, place, t])
+  }, [committedValue, committedPlace, t])
   useEffect(() => {
     // Important: do not block search while a Korean IME composition is active.
     // Some browsers keep composition open until a click/blur; blocking it
@@ -187,6 +217,10 @@ export default function AddressSearch({
       const viewportWidth = window.visualViewport?.width || innerWidth
       const offsetTop = window.visualViewport?.offsetTop || 0
       const offsetLeft = window.visualViewport?.offsetLeft || 0
+      if (mobile) {
+        setPosition({ left: offsetLeft, top: offsetTop, width: viewportWidth, maxHeight: viewportHeight })
+        return
+      }
       const minTop = offsetTop + 8
       const bottom = offsetTop + viewportHeight - 8
       const below = bottom - rect.bottom - 6
@@ -200,6 +234,7 @@ export default function AddressSearch({
       setPosition({ left, width, top: Math.max(minTop, Math.min(preferredTop, bottom - maxHeight)), maxHeight })
     }
     const outside = (e: PointerEvent) => {
+      if (mobile) return
       if (
         !input.current?.contains(e.target as Node) &&
         !popup.current?.contains(e.target as Node)
@@ -219,7 +254,7 @@ export default function AddressSearch({
       window.visualViewport?.removeEventListener('scroll', reposition)
       document.removeEventListener('pointerdown', outside)
     }
-  }, [open])
+  }, [open, mobile])
 
   useEffect(() => {
     if (open && highlight >= 0)
@@ -238,7 +273,8 @@ export default function AddressSearch({
     setMode('popular')
     setNotice('')
     setError('')
-    onChange(next, null)
+    if (mobile) setDraft(next)
+    else onChange(next, null)
     setOpen(true)
   }
 
@@ -290,16 +326,12 @@ export default function AddressSearch({
       if (version === requestVersion.current) setResolving(false)
     }
   }
-  return (
-    <div className={`field address-field ${place ? 'has-place' : ''}`}>
-      <label htmlFor={id}>
-        {labelIcon && <MapPin size={13} aria-hidden="true" />} {t(label)}
-      </label>
-      <div className="address-control">
-        <input
-          ref={input}
-          id={id}
-          name={name}
+  const renderSearchInput = (inSheet: boolean) => (
+    <input
+          ref={inSheet ? mobileInput : input}
+          id={inSheet ? `${id}-sheet-input` : id}
+          name={inSheet ? undefined : name}
+          aria-label={inSheet ? t(label) : undefined}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded={open && !place}
@@ -308,7 +340,7 @@ export default function AddressSearch({
             highlight >= 0 ? `${id}-option-${highlight}` : undefined
           }
           aria-describedby={`${id}-help`}
-          required
+          required={!inSheet}
           maxLength={180}
           autoComplete="off"
           spellCheck={false}
@@ -320,7 +352,7 @@ export default function AddressSearch({
           onBlur={(event) => {
             // Mobile keyboards can transiently blur the input with no new
             // focused element. Let the outside pointer handler dismiss it.
-            if (event.relatedTarget && !popup.current?.contains(event.relatedTarget)) setOpen(false)
+            if (!inSheet && event.relatedTarget && !popup.current?.contains(event.relatedTarget)) setOpen(false)
           }}
           onCompositionStart={() => {
             composing.current = true
@@ -350,7 +382,7 @@ export default function AddressSearch({
             if (e.nativeEvent.isComposing) return
             if (e.key === 'Escape') {
               e.preventDefault()
-              setOpen(false)
+              dismiss()
             }
             if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
               e.preventDefault()
@@ -370,7 +402,22 @@ export default function AddressSearch({
             }
           }}
         />
-        {place ? (
+  )
+  return (
+    <div className={`field address-field ${committedPlace ? 'has-place' : ''}`}>
+      <label htmlFor={id}>
+        {labelIcon && <MapPin size={13} aria-hidden="true" />} {t(label)}
+      </label>
+      <div className="address-control">
+        {mobile ? (
+          <input ref={input} id={id} name={name} readOnly inputMode="none"
+            role="button" aria-haspopup="dialog" aria-expanded={open}
+            aria-describedby={`${id}-help`} value={committedPlace ? (curatedLabels(committedPlace.id, locale)?.name || committedValue) : committedValue}
+            placeholder={t(placeholder)} onClick={openSheet}
+            onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openSheet() } }}
+          />
+        ) : renderSearchInput(false)}
+        {committedPlace ? (
           <Check size={15} className="address-check" aria-hidden="true" />
         ) : rightIcon === 'nav' ? (
           <Navigation
@@ -384,21 +431,26 @@ export default function AddressSearch({
       </div>
       <p
         id={`${id}-help`}
-        className={`address-help ${place ? 'resolved' : ''}`}
+        className={`address-help ${committedPlace ? 'resolved' : ''}`}
       >
-        {place
-          ? (selectedLabels?.displayAddress || place.displayAddress || place.address)
+        {committedPlace
+          ? (curatedLabels(committedPlace.id, locale)?.displayAddress || committedPlace.displayAddress || committedPlace.address)
           : t('English, Korean or your own language · South Korea')}
       </p>
       {open &&
         !place &&
         createPortal(
-          <div
+          (() => {
+            const content = <div
             ref={popup}
-            className="address-popup"
-            style={position}
+            className={`address-popup${mobile ? ' address-popup-sheet' : ''}`}
+            style={mobile ? undefined : position}
             data-native-scroll
           >
+            {mobile && <div className="address-sheet-header">
+              <div className="address-sheet-title"><h2 id={`${id}-sheet-title`}>{t(label)}</h2><button type="button" aria-label={t('Close location search')} onClick={dismiss}><X size={21} /></button></div>
+              <div className="address-sheet-search"><Search size={18} aria-hidden="true" />{renderSearchInput(true)}{value && <button type="button" aria-label={t('Clear search')} onClick={() => { updateQuery(''); mobileInput.current?.focus() }}><X size={16} /></button>}</div>
+            </div>}
             <div className={`address-popup-heading ${recentMatches.length ? 'is-trip-recent' : ''}`}>
               {recentMatches.length
                 ? <span className="address-trip-heading-rule" aria-hidden="true" />
@@ -408,7 +460,7 @@ export default function AddressSearch({
                 ? t('RECENT FROM THIS TRIP')
                 : mode === 'google'
                   ? t('PLACES IN SOUTH KOREA')
-                  : t('POPULAR LOCATIONS')}
+                  : queryKey ? t('SUGGESTED PLACES') : t('POPULAR LOCATIONS')}
             </div>
             <div role="status" className="address-status">
               {loading || resolving ? (
@@ -426,6 +478,7 @@ export default function AddressSearch({
               )}
             </div>
             <div
+              className="address-results-list"
               id={`${id}-list`}
               role="listbox"
               aria-label={locale === 'ko' ? `${t(label)} 검색 결과` : `${label} suggestions`}
@@ -473,7 +526,9 @@ export default function AddressSearch({
                 />
               </div>
             )}
-          </div>,
+          </div>
+            return mobile ? <dialog ref={sheet} className="address-sheet-dialog" aria-labelledby={`${id}-sheet-title`} style={{ left: position.left, top: position.top, width: position.width || '100vw', height: position.maxHeight === 280 ? '100dvh' : position.maxHeight }} onCancel={event => { event.preventDefault(); dismiss() }}>{content}</dialog> : content
+          })(),
           document.body,
         )}
     </div>

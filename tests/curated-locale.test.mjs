@@ -46,3 +46,11 @@ test('bundled search works without network in both languages, including aliases'
   assert.deepEqual(searchCuratedPlaces('no-match-unique-xyz',locale),[])
  }
 })
+
+test('partial Incheon searches immediately include both airport terminals',()=>{
+ for(const locale of ['en','ko'])for(const query of ['i','inc','incheon','INCHEON','인천']){
+  const ids=searchCuratedPlaces(query,locale).map(p=>p.id)
+  assert.ok(ids.includes('curated:icn-t1'),query)
+  assert.ok(ids.includes('curated:icn-t2'),query)
+ }
+})
