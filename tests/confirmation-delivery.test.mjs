@@ -153,3 +153,41 @@ test('historical additional-stop selections remain readable on existing confirma
  assert.match(buildCustomerConfirmation({...snapshot,preferredLocale:'ko'}).html,/경유지 추가/)
  assert.ok(buildConfirmationPdf(snapshot).toString('latin1').includes(Buffer.from('Additional Stop').toString('hex')))
 })
+
+import { captureAdditionalPricingPolicy, additionalPolicyStatus, additionalPolicyRows } from '../src/additional-pricing-policy.mjs'
+test('saved policy is independent of current rates and is shared by EN/KO email and PDF',()=>{
+ const journeys=[sample.journeys[0],{...sample.journeys[0],date:'2027-01-01',vehicle:'staria',total:200000}]
+ const policy=captureAdditionalPricingPolicy(journeys,'overtime-v1','2026-12-04T12:00:00Z')
+ // Historical custom amounts deliberately differ from today's table.
+ policy.groups[1].bands[0].perHour=61000
+ policy.mileage.perKm=400
+ const snapshot={...sample,total:500000,journeys,additionalPricingPolicy:policy}
+ assert.equal(additionalPolicyStatus(policy,journeys),'saved')
+ assert.equal(additionalPolicyRows(policy).acknowledged,true)
+ const preview=confirmationPreview(snapshot)
+ assert.equal(preview.total,500000)
+ assert.match(preview.html,/ADDITIONAL CHARGES/)
+ assert.match(preview.html,/61,000/)
+ assert.match(preview.html,/KRW 400\/km/)
+ assert.equal((preview.html.match(/ADDITIONAL CHARGES/g)||[]).length,1)
+ assert.match(buildCustomerConfirmation(snapshot).text,/61,000/)
+ assert.match(buildCustomerConfirmation({...snapshot,preferredLocale:'ko'}).html,/추가 이용 요금/)
+ const pdf=buildConfirmationPdf(snapshot).toString('latin1')
+ assert.ok(pdf.includes(Buffer.from('KRW 61,000/h').toString('hex')))
+ assert.ok(pdf.includes(Buffer.from('KRW 400/km').toString('hex')))
+ assert.doesNotMatch(buildCustomerConfirmation(sample).html,/ADDITIONAL CHARGES/)
+ assert.equal(additionalPolicyStatus(undefined,journeys),'missing')
+ assert.equal(captureAdditionalPricingPolicy(journeys,undefined).acknowledged,false)
+ const changed={...snapshot,journeys:[{...journeys[0],vehicle:'staria'},journeys[1]]}
+ assert.throws(()=>confirmationPreview(changed),/변경/)
+ assert.throws(()=>confirmationPreview({...snapshot,additionalPricingPolicy:{version:'overtime-v1'}}),/정책/)
+})
+test('confirmation snapshot migration preserves locale, original policy and restricted grants',()=>{
+ const sql=readFileSync(new URL('../docs/sql/additional-pricing-policy-v1.sql',import.meta.url),'utf8')
+ assert.match(sql,/'additionalPricingPolicy',r\.request_payload->'additionalPricingPolicy'/)
+ assert.match(sql,/preferredLocale/)
+ assert.match(sql,/security invoker/)
+ assert.match(sql,/from public,anon,authenticated/)
+ assert.match(sql,/to service_role/)
+ assert.doesNotMatch(sql,/update chauffeur\.reservations/i)
+})

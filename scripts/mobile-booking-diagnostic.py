@@ -111,6 +111,7 @@ def audit(browser, label, lang, legacy=False):
         cta.tap()
         expect(page.locator('.booking-confirmation-reference')).to_contain_text('CH-AUDIT-ONLY')
         assert len(submitted)==1 and submitted[0]['consent'] is True
+        assert submitted[0]['additionalPricingVersion']=='overtime-v1'
         assert set(submitted[0]['options'])=={'nameSign','englishDriver'}
         expect(page.locator('.booking-confirmation-stats')).to_contain_text('370,000')
         assert len(resolved)==2

@@ -189,3 +189,23 @@ test('a mismatched daily amount cannot queue or send a confirmation',async()=>wi
     assert.equal(queued,false)
   }finally{globalThis.fetch=original}
 }))
+
+import { captureAdditionalPricingPolicy } from '../src/additional-pricing-policy.mjs'
+test('edited vehicle cannot queue confirmation against the original customer policy',async()=>withEnv(async()=>{
+ const original=globalThis.fetch
+ let queued=false
+ const policy=captureAdditionalPricingPolicy(approvalSnapshot.journeys,'overtime-v1')
+ globalThis.fetch=async(url)=>{
+  if(String(url).includes('/auth/v1/user'))return json({id:staffId})
+  if(String(url).includes('staff_members?'))return json([{active:true,role:'owner'}])
+  if(String(url).includes('rpc/confirmation_snapshot_v1'))return json({...approvalSnapshot,additionalPricingPolicy:policy,journeys:approvalSnapshot.journeys.map(d=>({...d,vehicle:d.vehicle==='g90'?'staria':'g90'}))})
+  if(String(url).includes('rpc/confirm_and_queue_v1'))queued=true
+  throw Error('Unexpected request')
+ }
+ try {
+  const res=response()
+  await handler({method:'POST',headers:{authorization:'Bearer TEST'},body:{action:'confirm_and_send',reservation_id:bookingId,expected_status:'requested',expected_updated_at:'2026-11-25T00:00:00Z',payment_method:'on_site'}},res)
+  assert.equal(res.statusCode,409)
+  assert.equal(queued,false)
+ } finally {globalThis.fetch=original}
+}))

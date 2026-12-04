@@ -744,6 +744,7 @@ export default function Booking({
     // If the API is unreachable, let guests review their details and use the
     // clearly labelled email enquiry fallback. Never call this availability.
     setError('')
+    if (target === 2 && step !== 2) setConsent(false)
     setStep(target)
     if (target > step) {
       trackBookingStep({

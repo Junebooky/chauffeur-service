@@ -83,7 +83,7 @@ test('production booking RPC receives exact daily rates and null total for mixed
  const second={...first,date:date(21),service:'day',vehicle:'staria'}
  const submit=async(journeys,options=[])=>{
    const r=fakeResponse()
-   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options,total:1}},r)
+   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options,total:1,additionalPricingVersion:'overtime-v1',additionalPricingPolicy:{mileage:{perKm:1}}}},r)
    assert.equal(r.statusCode,201,JSON.stringify(r.payload))
    return r.payload
  }
@@ -93,6 +93,16 @@ test('production booking RPC receives exact daily rates and null total for mixed
    assert.deepEqual(calls[0].p_days.map(d=>d.total),[400000,430000])
    assert.equal(calls[0].p_customer.total,830000)
    assert.deepEqual(calls[0].p_customer.request_payload.journeys.map(d=>d.pricingRegion),['incheon','metro'])
+   const policy=calls[0].p_customer.request_payload.additionalPricingPolicy
+   assert.equal(policy.version,'overtime-v1')
+   assert.equal(policy.acknowledged,true)
+   assert.deepEqual(policy.days.map(d=>[d.vehicle,d.tier]),[['g90','premium'],['staria','standard']])
+   assert.deepEqual(policy.groups.map(g=>g.bands.map(b=>b.perHour)),[[50000,50000,80000],[70000,70000,100000]])
+   assert.deepEqual(policy.mileage,{thresholdKm:125,perKm:500})
+   const stale=fakeResponse()
+   await bookingHandler({method:'POST',headers:{'idempotency-key':'stale-policy-test-123456'},body:{...first,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options:[],additionalPricingVersion:'overtime-v0'}},stale)
+   assert.equal(stale.statusCode,409)
+   assert.equal(calls.length,1)
    const mixed=await submit([first,{...second,time:'10:00'}])
    assert.equal(mixed.total,null)
    assert.equal(mixed.quoteRequired,true)
