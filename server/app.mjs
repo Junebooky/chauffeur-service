@@ -7,6 +7,7 @@ import catalog from '../src/catalog.json' with { type: 'json' }
 import { createPlaces } from './places.mjs'
 import { placesHandler } from './places-handler.mjs'
 import { createRatesService } from './rates.mjs'
+import { bookingExtrasForDate, resolvePicketDate } from '../src/booking-options.mjs'
 import { bookingRate } from '../src/regional-pricing.mjs'
 import { ADDITIONAL_PRICING_VERSION, captureAdditionalPricingPolicy } from '../src/additional-pricing-policy.mjs'
 import { createOperatorNotifier } from './notifications.mjs'
@@ -233,6 +234,7 @@ export function createApp({
       status: row.status,
       total: d.quoteRequired ? null : row.total,
       quoteRequired: d.quoteRequired || false,
+      picketServiceDate: d.picketServiceDate ?? null,
       taxIncluded: catalog.taxIncluded,
       currency: catalog.currency,
       date: d.date,
@@ -471,12 +473,10 @@ export function createApp({
         throw new Error('Please select valid journey options.')
       if (b.flight && (typeof b.flight !== 'string' || b.flight.length > 30))
         throw new Error('Please enter a valid flight number.')
-      const extras = catalog.options
-        .filter((o) => b.options.includes(o.id))
-        .reduce((sum, o) => sum + o.price, 0)
+      const picketServiceDate=resolvePicketDate(b.options,submittedDays.map((day,index)=>({date:day.date,pickupPlace:dailyRoutes[index].pickupPlace})),b.picketServiceDate)
       const pricedDays = days.map((day, index) => bookingRate({
         service: day.service.id, vehicle: day.vehicle.id, time: day.time, ...dailyRoutes[index],
-      }, extras))
+      }, bookingExtrasForDate(b.options, submittedDays[index].date, picketServiceDate)))
       const total = pricedDays.reduce((sum, rate) => sum + (rate.total ?? 0), 0)
       const details = Object.fromEntries(
         [
@@ -491,6 +491,8 @@ export function createApp({
       )
       details.preferredLocale = b.preferredLocale === 'ko' ? 'ko' : 'en'
       details.options = b.options
+      details.picketServiceDate = picketServiceDate
+      details.picketServicePosition = picketServiceDate ? submittedDays.findIndex(day=>day.date===picketServiceDate)+1 : null
       details.journeys = days.map((day, index) => ({
         date: day.date,
         time: day.time,

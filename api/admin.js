@@ -81,7 +81,7 @@ export default async function handler(req,res) {
         p_reservation_id:requireId(b.reservation_id),p_expected_updated_at:b.expected_updated_at,p_actor_user_id:staff.id,p_patch:patch
       }})
       if(!data?.ok)throw new ApiError(data?.reason==='forbidden'?403:data?.reason==='not_found'?404:409,
-        ({stale:'다른 변경 사항이 있어요. 새로고침 후 다시 수정해 주세요.',locked:'확정된 예약은 확인서 변경 절차가 필요해요.',overlap:'다른 날짜의 일정과 겹치거나 순서가 맞지 않아요.',invalid:'입력한 정보를 다시 확인해 주세요.'})[data?.reason]||'예약을 수정할 수 없어요.')
+        ({stale:'다른 변경 사항이 있어요. 새로고침 후 다시 수정해 주세요.',locked:'확정된 예약은 확인서 변경 절차가 필요해요.',overlap:'다른 날짜의 일정과 겹치거나 순서가 맞지 않아요.',picket_pickup_change:'피켓 서비스 지정일의 승차 장소 변경은 별도 확인이 필요해요.',invalid:'입력한 정보를 다시 확인해 주세요.'})[data?.reason]||'예약을 수정할 수 없어요.')
     } else if(action==='booking_history') {
       const id=requireId(b.reservation_id)
       data=await db('audit_events?select=event_type,created_at&reservation_id=eq.'+id+'&order=created_at.desc&limit=30')

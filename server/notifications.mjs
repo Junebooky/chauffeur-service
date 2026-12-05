@@ -69,7 +69,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
   const days = Array.isArray(details.journeys) ? details.journeys : []
   const options = Array.isArray(details.options) && details.options.length
     ? details.options.map((id) =>
-        t(bookingOptionName(id) || id)).join(', ')
+        t(bookingOptionName(id) || id) + (id === 'nameSign' && details.picketServiceDate ? ` (${details.picketServiceDate} · KRW ${catalog.options.find(o=>o.id==='nameSign').price.toLocaleString('en-US')})` : '')).join(', ')
     : t('None')
   const name = String(details.name || '')
   const email = String(details.email || '')

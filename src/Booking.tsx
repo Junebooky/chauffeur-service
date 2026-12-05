@@ -27,6 +27,7 @@ import {
 import catalog from './catalog.json'
 import { bookingRate, REGION_LABELS } from './regional-pricing.mjs'
 import AddressSearch from './AddressSearch'
+import { bookingExtrasForDate, picketEligibleDates } from './booking-options.mjs'
 import { newBookingId } from './booking-compat.mjs'
 import type { Place } from './AddressSearch'
 import GlassSelect from './GlassSelect'
@@ -80,6 +81,7 @@ type Result = {
   status: string
   total: number | null
   quoteRequired: boolean
+  picketServiceDate?: string | null
   journeys: {
     date: string
     time: string
@@ -329,6 +331,7 @@ export default function Booking({
   const [destinationPlace, setDestinationPlace] = useState<Place | null>(null)
   const [flight, setFlight] = useState('')
   const [options, setOptions] = useState<string[]>([])
+  const [picketDate, setPicketDate] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -507,13 +510,21 @@ export default function Booking({
     ...getRoute(day),
   }))
 
-  const extras = catalog.options
-    .filter((o) => options.includes(o.id))
-    .reduce((sum, o) => sum + o.price, 0)
+  const eligiblePicketDates = picketEligibleDates(journeys)
+  const picketEnabled = options.includes('nameSign') && eligiblePicketDates.length > 0
+  const effectivePicketDate = picketEnabled
+    ? eligiblePicketDates.length === 1 ? eligiblePicketDates[0] : eligiblePicketDates.includes(picketDate) ? picketDate : null
+    : null
+  const effectiveOptions = options.filter(id => id !== 'nameSign' || effectivePicketDate !== null)
+  const picketDateLabel = (day: string) => `Day ${String(dates.indexOf(day)+1).padStart(2,'0')} · ${displayDate(day)}`
+  useEffect(() => {
+    if (picketDate && !eligiblePicketDates.includes(picketDate)) setPicketDate('')
+    if (!eligiblePicketDates.length && options.includes('nameSign')) setOptions(previous => previous.filter(id => id !== 'nameSign'))
+  }, [eligiblePicketDates.join(','), picketDate, options.includes('nameSign')])
 
   const pricedDays = journeys.map(day => ({
     day,
-    rate: bookingRate(day, extras),
+    rate: bookingRate(day, bookingExtrasForDate(effectiveOptions, day.date, effectivePicketDate)),
     standard: bookingRate({ ...day, vehicle: 'staria' }),
   }))
   const quoteRequired = pricedDays.some(({ rate }) => rate.quoteRequired)
@@ -736,6 +747,10 @@ export default function Booking({
         return
       }
     }
+    if (target > step && step === 1 && picketEnabled && !effectivePicketDate) {
+      setError(locale === 'ko' ? '피켓 서비스를 이용할 공항 픽업 날짜를 선택해 주세요.' : 'Please select one airport pickup date for Picket Service.')
+      return
+    }
     if (target > step && !form.current?.reportValidity()) return
     if (target > step && step === 1 && availabilityIssue?.kind === 'invalid') {
       setError(availabilityIssue.message)
@@ -770,8 +785,8 @@ export default function Booking({
       ...(day.flight ? [`${mailLabel("Flight", "항공편명")}: ${day.flight}`] : []),
     ].join('\n')).join('\n\n')
     const additions = catalog.options
-      .filter((option) => options.includes(option.id))
-      .map((option) => option.name).join(', ') || 'None'
+      .filter((option) => effectiveOptions.includes(option.id))
+      .map(option => option.id === 'nameSign' && effectivePicketDate ? `${t(option.name)} (${picketDateLabel(effectivePicketDate)} · ${money(option.price)})` : t(option.name)).join(', ') || 'None'
     const message = [
       mailLabel('Hello CHAUFFEUR,','CHAUFFEUR 담당자님,'),
       '',
@@ -829,7 +844,8 @@ export default function Booking({
           service: journeys[0].service,
           vehicle: journeys[0].vehicle,
           journeys,
-          options,
+          options: effectiveOptions,
+          picketServiceDate: effectivePicketDate,
           name,
           email,
           phone,
@@ -868,7 +884,7 @@ export default function Booking({
         vehicleId: journeys[0]?.vehicle || vehicle,
         tripMode: journeys.length > 1 ? 'multi_day' : 'single_day',
         dayCount: journeys.length,
-        optionCount: options.length,
+        optionCount: effectiveOptions.length,
         contactMethod,
         locale,
         journeys: journeys.map(({ service, vehicle }) => ({ service, vehicle })),
@@ -1098,6 +1114,7 @@ export default function Booking({
                             <span className="booking-confirmation-route-arrow" aria-hidden="true">→</span>
                             <span>{day.destinationName || day.destination}</span>
                           </div>
+                          {result.picketServiceDate === day.date && <p className="booking-confirmation-stops">{t('Picket Service')} · {money(catalog.options.find(o => o.id === 'nameSign')!.price)}</p>}
                           {!!day.stops?.length && (
                             <p className="booking-confirmation-stops">
                               Via {day.stops.join(' · ')}
@@ -1151,6 +1168,8 @@ export default function Booking({
                       setMessengerContact('')
                       setUsePhoneForMessenger(false)
                       setConsent(false)
+                      setOptions([])
+                      setPicketDate('')
                       idempotency.current = newBookingId()
                       setAvailabilityVersion((v) => v + 1)
                     }}
@@ -1679,9 +1698,7 @@ export default function Booking({
                           </div>
                         )}
                         <p className="field-section-title extras-title">
-                          {t(dates.length > 1
-                            ? 'Add-ons · Per Day'
-                            : 'Add-ons')}
+                          {t('Add-ons')}
                         </p>
                         <div className="extras">
                           {catalog.options.map((option) => (
@@ -1689,30 +1706,41 @@ export default function Booking({
                               type="button"
                               key={option.id}
                               role="switch"
-                              aria-checked={options.includes(option.id)}
+                              aria-checked={option.id === 'nameSign' ? picketEnabled : options.includes(option.id)}
+                              disabled={option.id === 'nameSign' && !eligiblePicketDates.length}
                               className="extra-option"
-                              onClick={() =>
-                                setOptions((previous) =>
-                                  previous.includes(option.id)
-                                    ? previous.filter((id) => id !== option.id)
-                                    : [...previous, option.id],
-                                )
-                              }
+                              onClick={() => {
+                                if (option.id === 'nameSign') setPicketDate('')
+                                setOptions(previous => previous.includes(option.id) ? previous.filter(id => id !== option.id) : [...previous, option.id])
+                              }}
                             >
                               <span>
                                 {t(option.name)}
-                                <small>{t(option.description)}</small>
+                                <small>{option.id === 'nameSign' ? (locale === 'ko' ? '공항 도착 환영 피켓 · 예약당 1일' : 'Airport welcome sign · one day per booking') : t(option.description)}</small>
                               </span>
                               <span className="extra-price">
-                                +{money(option.price)}
+                                +{money(option.price)}{dates.length > 1 && option.id !== 'nameSign' ? (locale === 'ko' ? ' /일' : ' /day') : ''}
                               </span>
                               <span
-                                className={`toggle ${options.includes(option.id) ? 'on' : ''}`}
+                                className={`toggle ${(option.id === 'nameSign' ? picketEnabled : options.includes(option.id)) ? 'on' : ''}`}
                               >
                                 <i />
                               </span>
                             </button>
                           ))}
+                          {!eligiblePicketDates.length && <p className="field-note">{locale === 'ko' ? '피켓 서비스는 공항 승차 일정에서 이용할 수 있습니다.' : 'Picket Service is available for airport pickups only.'}</p>}
+                          {picketEnabled && eligiblePicketDates.length === 1 && <p className="field-note">{t('Picket Service')} · {picketDateLabel(eligiblePicketDates[0])}</p>}
+                          {picketEnabled && eligiblePicketDates.length > 1 && (
+                            <div className="field">
+                              <span>{locale === 'ko' ? '피켓 서비스 이용 날짜' : 'Picket Service date'}</span>
+                              <GlassSelect ariaLabel={locale === 'ko' ? '피켓 서비스 이용 날짜' : 'Picket Service date'}
+                                placeholder={locale === 'ko' ? '공항 픽업 날짜 선택' : 'Select one arrival day'}
+                                value={effectivePicketDate || ''}
+                                options={eligiblePicketDates.map(day => ({value:day,label:picketDateLabel(day),meta:getRoute(day).pickupPlace?.name}))}
+                                onChange={day => { setPicketDate(day); setError('') }}
+                              />
+                            </div>
+                          )}
                         </div>
                         <OvertimeRates context="vehicle" vehicleIds={[activeVehicle]} vehicleLabel={catalog.vehicles.find(item => item.id === activeVehicle)?.name} />
                       </div>
@@ -2000,14 +2028,14 @@ export default function Booking({
                         </div>
                       )}
                       {catalog.options
-                        .filter((o) => options.includes(o.id))
+                        .filter((o) => effectiveOptions.includes(o.id))
                         .map((o) => (
                           <div key={o.id}>
                             <span>
                               {t(o.name)}
-                              {dates.length > 1 ? ` × ${dates.length}` : ''}
+                              {o.id === 'nameSign' && effectivePicketDate ? ` · ${picketDateLabel(effectivePicketDate)}` : dates.length > 1 ? ` × ${dates.length}` : ''}
                             </span>
-                            <span>{money(o.price * dates.length)}</span>
+                            <span>{money(o.price * (o.id === 'nameSign' ? 1 : dates.length))}</span>
                           </div>
                         ))}
                     </div>

@@ -8,6 +8,7 @@ export type ExportDay = {
 }
 export type ExportItinerary = {
   reference: string; status: string; total: number | null;
+  picketServiceDate?: string | null;
   journeys: ExportDay[];
   preferredLocale?: 'ko' | 'en';
 }
@@ -291,6 +292,10 @@ function drawPage(
       ctx.font = '400 17px ' + BODY_FONT_STACK
       drawText(ctx, shorten(ctx, t('Via') + ' ' + day.stops.join(' · '), 870),
         x, y + 183, 17, '#7e8981')
+    }
+    if (data.picketServiceDate === day.date) {
+      ctx.font = '400 17px ' + BODY_FONT_STACK
+      drawText(ctx, t('Picket Service') + ' · KRW 50,000', x, y + 211, 17, '#59685b')
     }
     y += 230
   })
