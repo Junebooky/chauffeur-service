@@ -361,7 +361,6 @@ export default function Booking({
   const successHeading = useRef<HTMLHeadingElement>(null)
   const glassTrigger = useRef<HTMLButtonElement>(null)
   const refractionBackdrop = useRef<HTMLDivElement>(null)
-  const currentService = catalog.services.find((s) => s.id === service)!
   const bookableServices = catalog.services
     .filter((item) => item.id === 'airport' || item.id === 'day')
     .map((item) => ({
@@ -525,7 +524,6 @@ export default function Booking({
   const pricedDays = journeys.map(day => ({
     day,
     rate: bookingRate(day, bookingExtrasForDate(effectiveOptions, day.date, effectivePicketDate)),
-    standard: bookingRate({ ...day, vehicle: 'staria' }),
   }))
   const quoteRequired = pricedDays.some(({ rate }) => rate.quoteRequired)
   const rateForDate = (date: string) => pricedDays.find(({ day }) => day.date === date)?.rate
@@ -539,22 +537,19 @@ export default function Booking({
       ? amounts.reduce<number>((sum, amount) => sum + (amount ?? 0), 0)
       : null
   }
-  const vehicleSurcharges = pricedDays.reduce((sum, { rate, standard }) =>
-    sum + (rate.base !== null && standard.base !== null ? rate.base - standard.base : 0), 0)
-  const upgradedVehicleCounts = new Map<string, number>()
-  for (const { day, rate, standard } of pricedDays) {
-    const v = catalog.vehicles.find(item => item.id === day.vehicle)
-    if (v && rate.base !== null && standard.base !== null && rate.base > standard.base) {
-      upgradedVehicleCounts.set(v.name, (upgradedVehicleCounts.get(v.name) ?? 0) + 1)
+  // Present actual selected vehicle rates, never a standard-car base plus an upgrade.
+  const servicePriceGroups = new Map<string, { service: string; vehicle: string; count: number; base: number | null }>()
+  for (const { day, rate } of pricedDays) {
+    const key = day.service + ':' + day.vehicle
+    const group = servicePriceGroups.get(key)
+    if (group) {
+      group.count += 1
+      group.base = group.base === null || rate.base === null ? null : group.base + rate.base
+    } else {
+      servicePriceGroups.set(key, { service: day.service, vehicle: day.vehicle, count: 1, base: rate.base })
     }
   }
-  const upgradedVehicleSummary = Array.from(upgradedVehicleCounts.entries())
-    .map(([label, count]) => (count > 1 ? `${label} × ${count}` : label))
-    .join(', ')
-  const serviceBaseTotal = pricedDays.reduce((sum, { standard }) => sum + (standard.base ?? 0), 0)
   const total = pricedDays.reduce((sum, { rate }) => sum + (rate.total ?? 0), 0)
-  const mixedServices = new Set(journeys.map((day) => day.service)).size > 1
-  const summaryService = catalog.services.find((item) => item.id === journeys[0]?.service) ?? currentService
 
   const datesKey = dates.join(',')
   const timesKey = dates.map((d) => getTime(d)).join(',')
@@ -2020,28 +2015,19 @@ export default function Booking({
                           })}
                         </div>
                       )}
-                      <div>
-                        <span>
-                          {step !== 2 && <Car size={14} />} {mixedServices
-                            ? t('Services · per day')
-                            : `${summaryService.name} (${summaryService.duration}h)${dates.length > 1 ? ` × ${dates.length} days` : ''}`}
-                        </span>
-                        <span>
-                          {quoteRequired
-                            ? t('Quote on request')
-                            : money(serviceBaseTotal)}
-                        </span>
-                      </div>
-                      {!quoteRequired && vehicleSurcharges > 0 && (
-                        <div>
-                          <span>
-                            {upgradedVehicleSummary
-                              ? `${t('Vehicle Upgrade')} (${upgradedVehicleSummary})`
-                              : t('Vehicle Upgrade')}
-                          </span>
-                          <span>{money(vehicleSurcharges)}</span>
-                        </div>
-                      )}
+                      {Array.from(servicePriceGroups.entries()).map(([key, group]) => {
+                        const selectedService = catalog.services.find(item => item.id === group.service)
+                        const selectedVehicle = catalog.vehicles.find(item => item.id === group.vehicle)
+                        return (
+                          <div key={key} data-service-vehicle={group.vehicle}>
+                            <span>
+                              {step !== 2 && <Car size={14} />} {t(selectedService?.name ?? group.service)}{selectedService && ` (${selectedService.duration}h)`}{' · '}
+                              {t(selectedVehicle?.name ?? group.vehicle)}{group.count > 1 && ` × ${group.count}`}
+                            </span>
+                            <span>{priceText(group.base)}</span>
+                          </div>
+                        )
+                      })}
                       {catalog.options
                         .filter((o) => effectiveOptions.includes(o.id))
                         .map((o) => (

@@ -97,3 +97,10 @@ export function overtimeTiers(vehicleIds) {
   const selected = new Set(vehicleIds.map(vehicleTier))
   return ['standard', 'premium'].filter(tier => selected.has(tier))
 }
+
+// Presentation only: label the actual selected vehicles without exposing unselected tier peers.
+export function overtimeVehicleLabel(vehicleIds) {
+  const selected = new Set(vehicleIds)
+  const names = { carnival_limousine: 'Carnival', staria: 'Staria', g90: 'G90L', sprinter_319: 'Sprinter', sprinter_519: 'Sprinter' }
+  return [...new Set(Object.keys(names).filter(id => selected.has(id)).map(id => names[id]).concat([...selected].filter(id => !Object.hasOwn(names,id)).map(id => catalog.vehicles.find(v=>v.id===id)?.name ?? id)))].join(' / ')
+}

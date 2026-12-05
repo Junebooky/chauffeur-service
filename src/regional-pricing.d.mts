@@ -16,3 +16,5 @@ export function bookingRate(journey: PricingJourney, extras?: number): JourneyRa
 export const OVERTIME_RATE_BANDS: readonly Readonly<{start: string; end: string; standard: number; premium: number}>[]
 export const EXCESS_MILEAGE_RATE: Readonly<{thresholdKm: number; perKm: number}>
 export function overtimeTiers(vehicleIds: readonly string[]): ('standard' | 'premium')[]
+
+export function overtimeVehicleLabel(vehicleIds: readonly string[]): string

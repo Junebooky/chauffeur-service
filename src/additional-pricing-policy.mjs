@@ -1,4 +1,4 @@
-import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, vehicleTier } from './regional-pricing.mjs'
+import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, overtimeVehicleLabel, vehicleTier } from './regional-pricing.mjs'
 export const ADDITIONAL_PRICING_VERSION = 'overtime-v1'
 const tiers = ['standard','premium']
 const validAmount = n => Number.isSafeInteger(n) && n >= 0
@@ -37,7 +37,7 @@ export function additionalPolicyRows(policy) {
   if (!isAdditionalPricingPolicy(policy)) return null
   const money = n=>Number(n).toLocaleString('en-US')
   return {groups:policy.groups.map(group=>({
-    label:group.tier==='standard'?'Carnival / Staria':'G90L / Sprinter',
+    label:overtimeVehicleLabel(policy.days.filter(day=>day.tier===group.tier).map(day=>day.vehicle)),
     rows:group.bands.map(b=>({label:b.start+'–'+b.end+' KST',amount:'KRW '+money(b.perHour),unit:'/h'}))
   })), mileage:{label:'Mileage beyond',distance:policy.mileage.thresholdKm,amount:'KRW '+money(policy.mileage.perKm),unit:'/km'},
   unknown:policy.days.some(day=>day.tier===null),acknowledged:policy.acknowledged}

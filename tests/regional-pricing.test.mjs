@@ -52,3 +52,10 @@ test('overtime disclosure groups follow the selected vehicles, deduplicate and n
   assert.equal(bookingRate({...day,vehicle:'g90'}).total,800000)
   assert.equal(bookingRate({...day,time:'10:00'}).quoteRequired,true)
 })
+
+import { overtimeVehicleLabel } from '../src/regional-pricing.mjs'
+test('selected vehicle labels never include unselected vehicles in the same rate tier',()=>{
+ for(const [id,label] of [['g90','G90L'],['sprinter_319','Sprinter'],['staria','Staria'],['carnival_limousine','Carnival']]) assert.equal(overtimeVehicleLabel([id]),label)
+ assert.equal(overtimeVehicleLabel(['g90','g90','sprinter_319']),'G90L / Sprinter')
+ assert.equal(overtimeVehicleLabel(['staria','carnival_limousine']),'Carnival / Staria')
+})

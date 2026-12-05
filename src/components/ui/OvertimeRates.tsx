@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Plus, Minus } from 'lucide-react'
 import { useLocale } from '../../i18n/provider'
-import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, overtimeTiers, vehicleTier } from '../../regional-pricing.mjs'
+import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, overtimeTiers, overtimeVehicleLabel, vehicleTier } from '../../regional-pricing.mjs'
 import { money } from '../../utils'
 
 /** Shared additional-charge disclosure; never modifies the booking total. */
@@ -56,7 +56,7 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
           <thead className="text-white/70">
             <tr className="border-b border-white/15">
               <th scope="col" className={tiers.length === 1 ? 'w-[50%] py-2 text-left font-normal' : 'w-[32%] py-2 text-left font-normal'}>{t('Time (KST)')}</th>
-              {tiers.map(tier => <th key={tier} scope="col" className="px-1 py-2 text-right font-normal">{t(groupLabels[tier])}</th>)}
+              {tiers.map(tier => <th key={tier} scope="col" className="px-1 py-2 text-right font-normal">{t(context === 'pricing' ? groupLabels[tier] : overtimeVehicleLabel(vehicleIds.filter(id => vehicleTier(id) === tier)))}</th>)}
             </tr>
           </thead>
           <tbody className="text-white/90">
