@@ -140,7 +140,7 @@ export function buildConfirmationPdf(snapshot){
   }
   y-=3;rule(y);y-=15
  }
- const options=(snapshot.options||[]).map(id=>t(bookingOptionName(id) || String(id??''))).join(', ')||t('None')
+ const options=(snapshot.options||[]).map(id=>t(bookingOptionName(id) || String(id??'')) + (id === 'nameSign' && snapshot.picketServiceDate ? ` (${snapshot.picketServiceDate} · KRW ${catalog.options.find(o=>o.id==='nameSign').price.toLocaleString('en-US')})` : '')).join(', ')||t('None')
  const notes=[snapshot.paymentMethod==='on_site'?t('Payment on the day of your service.'):t('Payment as agreed with our team.'),t('We will share your chauffeur and vehicle details before your journey.'),t('For questions or changes, please reply to your confirmation email.')]
  const summaryHeight=wrap(t('Add-ons')+': '+options,R-M,9).length*13+44+notes.reduce((n,t)=>n+wrap(t,R-M,9).length*13,0)+14
  ensure(Math.min(summaryHeight,650))

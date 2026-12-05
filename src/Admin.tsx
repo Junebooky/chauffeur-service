@@ -22,7 +22,7 @@ type Reservation = {
   id:string; reference:string;customer_name:string;customer_email:string;customer_phone:string;
   status:string;customer_type:string;quoted_total:number|null;quote_required:boolean;created_at:string;tax_included:boolean|null;
   contact_method:string;messenger_contact:string|null; company_name:string|null;updated_at:string;internal_note:string|null;
-  options?: string[]; request_payload?: {options?: string[]; additionalPricingPolicy?: unknown; pricingReconfirmation?: {policy?: unknown; channel?: string; recordedAt?: string; evidence?: string}};
+  options?: string[]; request_payload?: {options?: string[]; picketServiceDate?: string | null; picketServicePosition?: number | null; additionalPricingPolicy?: unknown; pricingReconfirmation?: {policy?: unknown; channel?: string; recordedAt?: string; evidence?: string}};
 }
 type Journey = {
   id:string;reservation_id:string;position:number;service_date:string;pickup_time:string;
@@ -219,6 +219,7 @@ export default function Admin(){
   ),[reservations,search,filter])
   const current=reservations.find(r=>r.id===selectedId)||null
   const days=(snapshot?.days||[]).filter(d=>d.reservation_id===selectedId).sort((a,b)=>a.position-b.position)
+  const picketServiceDate=days.find(d=>d.position===current?.request_payload?.picketServicePosition)?.service_date ?? current?.request_payload?.picketServiceDate
   const delivery=(snapshot?.deliveries||[]).find(d=>d.reservation_id===selectedId)
   const operatorNotice=(snapshot?.notifications||[]).find(d=>d.reservation_id===selectedId)
   const pricingReady=!!current&&!current.quote_required&&current.tax_included!=null&&current.quoted_total!=null&&days.length>0&&days.every(d=>Number.isSafeInteger(d.quoted_amount)&&Number(d.quoted_amount)>=0)&&days.reduce((sum,d)=>sum+Number(d.quoted_amount),0)===current.quoted_total
@@ -250,7 +251,7 @@ export default function Admin(){
   }
   const copyDispatch=async()=>{
     if(!current)return
-    try{await navigator.clipboard.writeText(dispatchSummary(current.reference,days,current.options??current.request_payload?.options??[]));setMessage('운행 정보를 복사했어요. 필요한 업체나 기사에게 전달해 주세요.')}
+    try{await navigator.clipboard.writeText(dispatchSummary(current.reference,days,current.options??current.request_payload?.options??[],picketServiceDate));setMessage('운행 정보를 복사했어요. 필요한 업체나 기사에게 전달해 주세요.')}
     catch{setError('복사하지 못했어요. 브라우저의 클립보드 권한을 확인해 주세요.')}
   }
   const stats=[
@@ -349,7 +350,7 @@ export default function Admin(){
                     <div className="admin-money"><span>이 날짜의 서비스 요금</span><strong>{moneyKo(d.quoted_amount)}</strong></div>
                     {canRevise&&<EditJourney key={d.id+current.updated_at} day={d} reservation={current} save={saveEdit} busy={pending}/>}
                   </div>)}</section>
-                  <section className="admin-section"><h3>예약 요금</h3>{bookingOptionLabels(current.options??current.request_payload?.options??[],'ko').map(label=><div className="admin-money" key={label}><span>{label}</span><small>전 일정 · 선택됨</small></div>)}<div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
+                  <section className="admin-section"><h3>예약 요금</h3>{bookingOptionLabels(current.options??current.request_payload?.options??[],'ko',picketServiceDate).map(label=><div className="admin-money" key={label}><span>{label}</span><small>{label.startsWith('피켓 서비스') && picketServiceDate ? '지정일 · 1회' : '전 일정 · 선택됨'}</small></div>)}<div className="admin-money"><span>서비스 금액 · {current.tax_included===true?'세금 포함':current.tax_included===false?'세금 별도':'세금 확인 필요'}</span><strong>{moneyKo(pricingReady?current.quoted_total:null)}</strong></div>{!pricingReady&&<p className="admin-ko-caption">날짜별 최종 요금과 세금 조건을 저장하면 예약을 확정할 수 있어요.</p>}{!canRevise&&<p className="admin-ko-caption">확정 이후의 일정·요금 변경은 기존 확인서와 일치하도록 별도 변경 절차가 필요해요.</p>}</section>
                   <section className="admin-section"><h3>추가요금 정책</h3>
                     {policyStatus==='missing'?<p className="admin-ko-caption">예약 당시 기록이 없어요. 현재 요금을 소급 적용하지 않으며 고객과 별도 확인이 필요해요.</p>:<>
                       {policyBlocked&&<p className="admin-ko-caption" role="alert">기존 차량·서비스 조건과 다르거나 정책 기록을 확인할 수 없어요. 자동 확정을 차단했어요.</p>}

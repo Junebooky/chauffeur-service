@@ -81,9 +81,9 @@ test('production booking RPC receives exact daily rates and null total for mixed
  const date=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10)
  const first={date:date(20),time:'09:00',service:'airport',vehicle:'g90',pickupPlace:{id:'curated:icn-t2'},destinationPlace:{id:'curated:four-seasons'}}
  const second={...first,date:date(21),service:'day',vehicle:'staria'}
- const submit=async(journeys,options=[])=>{
+ const submit=async(journeys,options=[],picketServiceDate)=>{
    const r=fakeResponse()
-   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options,total:1,additionalPricingVersion:'overtime-v1',additionalPricingPolicy:{mileage:{perKm:1}}}},r)
+   await bookingHandler({method:'POST',headers:{'idempotency-key':'test-booking-'+calls.length+'-123456'},body:{...journeys[0],journeys,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options,picketServiceDate,total:1,additionalPricingVersion:'overtime-v1',additionalPricingPolicy:{mileage:{perKm:1}}}},r)
    assert.equal(r.statusCode,201,JSON.stringify(r.payload))
    return r.payload
  }
@@ -111,9 +111,11 @@ test('production booking RPC receives exact daily rates and null total for mixed
    const sign=await submit([first],['nameSign'])
    assert.equal(sign.total,450000)
    assert.deepEqual(calls[2].p_customer.options,['nameSign'])
-   const both=await submit([first,second],['englishDriver','nameSign'])
-   assert.equal(both.total,1130000)
-   assert.deepEqual(calls[3].p_days.map(d=>d.total),[550000,580000])
+   const both=await submit([first,second],['englishDriver','nameSign'],first.date)
+   assert.equal(both.total,1080000)
+   assert.deepEqual(calls[3].p_days.map(d=>d.total),[550000,530000])
+   assert.equal(both.picketServiceDate,first.date)
+   assert.equal(calls[3].p_customer.request_payload.picketServicePosition,1)
    const retired=fakeResponse()
    await bookingHandler({method:'POST',headers:{'idempotency-key':'retired-option-test-123456'},body:{...first,name:'Test Guest',email:'guest@example.invalid',phone:'01000000000',consent:true,options:['extraStop']}},retired)
    assert.equal(retired.statusCode,400)

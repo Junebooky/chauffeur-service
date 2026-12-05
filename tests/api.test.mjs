@@ -421,16 +421,17 @@ test('prices every daily vehicle and extra without treating pending requests as 
     const body = {
       ...twoDays,
       options: ['nameSign', 'englishDriver'],
+      picketServiceDate: twoDays.journeys[0].date,
       total: 1,
     }
     const result = await post(body, key)
     assert.equal(result.status, 201)
-    assert.equal(result.data.total, 960000)
+    assert.equal(result.data.total, 910000)
     assert.deepEqual(
       result.data.journeys.map((day) => [day.date, day.vehicle, day.total]),
       [
         ['2026-11-10', 'Staria Limousine', 430000],
-        ['2026-11-11', 'Genesis G90L', 530000],
+        ['2026-11-11', 'Genesis G90L', 480000],
       ],
     )
     assert.deepEqual((await post(body, key)).data, result.data)

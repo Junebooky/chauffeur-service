@@ -1,4 +1,5 @@
 import catalog from '../src/catalog.json' with { type: 'json' }
+import { bookingExtrasForDate, resolvePicketDate } from '../src/booking-options.mjs'
 import { bookingRate } from '../src/regional-pricing.mjs'
 import { ADDITIONAL_PRICING_VERSION, captureAdditionalPricingPolicy } from '../src/additional-pricing-policy.mjs'
 import { createHash } from 'node:crypto'
@@ -63,7 +64,6 @@ export function createReservationHandler({defer=waitUntil,notify=sendBookingNoti
     if (new Set(dates).size!==dates.length || dates.some((d,i)=> i>0 && d<=dates[i-1]))
       throw new ApiError(400, 'Journey dates must be unique and in order.')
     requestableDays({ dates: dates.join(','), times: times.join(','), services: services.join(',') })
-    const extras = catalog.options.filter(o=>body.options.includes(o.id)).reduce((n,o)=>n+o.price,0)
     let quoteRequired=false
     let total=0
     const pricingRegions=[]
@@ -87,24 +87,25 @@ export function createReservationHandler({defer=waitUntil,notify=sendBookingNoti
       const flight=onlyString(d.flight === undefined ? body.flight : d.flight, 31)
       if (flight.length>30) throw new ApiError(400,'Please enter a valid flight number.')
       const verifiedStops=stops.map(stop=>{const place=safePlace(stop.place,body.preferredLocale);return {location:place.address,place}})
-      const rate=bookingRate({service:service.id,vehicle:vehicle.id,time:times[i],pickupPlace,destinationPlace,stops:verifiedStops},extras)
-      pricingRegions.push(rate.region)
-      total+=rate.total ?? 0
-      quoteRequired=quoteRequired || rate.quoteRequired
       return {
         position:i+1,date:dates[i],time:times[i],service:service.id,vehicle:vehicle.id,
         pickup:pickupPlace.address,destination:destinationPlace.address,
         pickup_place:pickupPlace,destination_place:destinationPlace,
         pickup_at:new Date(startsAt).toISOString(),end_at:new Date(endsAt).toISOString(),
-        stops:verifiedStops,flight,total:rate.total
+        stops:verifiedStops,flight
       }
     })
+    const picketServiceDate=resolvePicketDate(body.options,days.map(d=>({date:d.date,pickupPlace:d.pickup_place})),body.picketServiceDate)
+    for(const d of days){
+      const rate=bookingRate({...d,pickupPlace:d.pickup_place,destinationPlace:d.destination_place},bookingExtrasForDate(body.options,d.date,picketServiceDate))
+      d.total=rate.total; pricingRegions.push(rate.region); total+=rate.total ?? 0; quoteRequired=quoteRequired || rate.quoteRequired
+    }
     const details={
       name:body.name.trim(),email:body.email.trim(),phone:body.phone.trim(),
       contactMethod:body.contactMethod||'email',
       preferredLocale:body.preferredLocale==='ko'?'ko':'en',
       messengerContact:onlyString(body.messengerContact,80),
-      options:body.options,quoteRequired,taxIncluded:catalog.taxIncluded,
+      options:body.options,picketServiceDate,picketServicePosition:picketServiceDate?days.find(d=>d.date===picketServiceDate).position:null,quoteRequired,taxIncluded:catalog.taxIncluded,
       pricingVersion:'regional-v1',
       additionalPricingPolicy:captureAdditionalPricingPolicy(days,body.additionalPricingVersion),
       journeys:days.map((d,i)=>({
@@ -146,7 +147,7 @@ export function createReservationHandler({defer=waitUntil,notify=sendBookingNoti
     }
     return res.status(result?.created?201:200).json({
       reference:result.reference,status:'pending',total:quoteRequired?null:total,
-      quoteRequired,journeys:details.journeys,
+      quoteRequired,picketServiceDate,journeys:details.journeys,
       date:days[0].date,time:days[0].time,vehicle:days[0].vehicle,service:days[0].service
     })
   } catch(error) {

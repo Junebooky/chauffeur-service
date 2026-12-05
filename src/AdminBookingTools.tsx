@@ -48,8 +48,8 @@ export function AdminNotes({reservation:r,save,loadHistory,busy,canEdit}:{reserv
   </div>
  </section>
 }
-export function dispatchSummary(reference:string,days:EditDay[],options:string[] = []){
- return ['■ Chauffeur 운행 요청','예약번호: '+reference,...(options.length?['추가 옵션 (전 일정): '+bookingOptionLabels(options,'ko').join(', ')]:[]),...days.flatMap((d,i)=>[
+export function dispatchSummary(reference:string,days:EditDay[],options:string[] = [],picketServiceDate?:string|null){
+ return ['■ Chauffeur 운행 요청','예약번호: '+reference,...(options.length?['추가 옵션: '+bookingOptionLabels(options,'ko',picketServiceDate).join(', ')]:[]),...days.flatMap((d,i)=>[
   '', 'DAY '+String(i+1).padStart(2,'0')+' · '+d.service_date+' '+d.pickup_time.slice(0,5)+' KST',
   '서비스: '+serviceKo(d.service_code),'차종: '+vehicleKo(d.vehicle_class),
   '출발지: '+d.pickup_address,...(d.stops||[]).map(s=>'경유지: '+(s.place?.name||s.location)),
