@@ -54,6 +54,9 @@ def check_pricing_window(page, width, locale):
     cards = page.locator('#services .pricing-carousel-track article')
     if width < 1024:
         expect(cards.nth(0).locator('.pricing-matrix')).to_be_visible()
+        title = cards.nth(0).locator('.pricing-mobile-art .chauffeur-display-heading')
+        expect(title).to_be_visible()
+        assert title.evaluate("el => getComputedStyle(el).fontFamily.includes('Pretendard') && Number(getComputedStyle(el).fontWeight)<=200"), 'Mobile card title must use shared light sans typography'
         expect(page.locator('.pricing-carousel-markers')).to_be_visible()
         page.wait_for_function("""() => {const section=document.querySelector('#services');return Math.abs(section.getBoundingClientRect().top)<3}""")
         assert page.locator('#pricing-overtime-trigger').evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+2 }"), 'Overtime trigger not in initial pricing viewport'
@@ -95,15 +98,15 @@ def check_pricing_window(page, width, locale):
     expect(panel).to_contain_text('125 km')
     expect(panel).to_contain_text('500')
     assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.left>=-2 && r.right<=innerWidth+2 && el.scrollWidth<=el.clientWidth+2 }"), 'Overtime panel horizontal overflow'
-    assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+3 }"), 'Overtime panel clipped by viewport'
-    page.screenshot(path=str(OUT/f'{width}-{locale}-overtime-expanded.png'))
+    page.wait_for_function("""() => {const el=document.querySelector('#pricing-overtime-panel');const r=el.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+3} """)
     if width < 1024:
-        expect(page.locator('.pricing-overtime-sheet')).to_be_visible()
-        page.locator('.pricing-overtime-sheet header button').click()
-        expect(page.locator('.pricing-overtime-sheet')).to_have_count(0)
-    else:
-        expect(page.locator('.pricing-overtime-sheet')).to_have_count(0)
-        trigger.click()
+        assert panel.evaluate("el => !!el.closest('#services .pricing-overtime')"), 'Rates must expand inside pricing section'
+        assert trigger.evaluate("el => getComputedStyle(el).outlineStyle==='none' && getComputedStyle(el.parentElement).borderLeftWidth==='0px' && getComputedStyle(el.parentElement).backgroundColor==='rgba(0, 0, 0, 0)'"), 'Mobile rate disclosure has a box or focus outline'
+        expect(trigger.locator('.rate-disclosure-description')).to_be_hidden()
+        assert panel.evaluate("el => el.getBoundingClientRect().top >= document.querySelector('#pricing-overtime-trigger').getBoundingClientRect().bottom-2"), 'Inline panel must follow trigger'
+    page.screenshot(path=str(OUT/f'{width}-{locale}-overtime-expanded.png'))
+    expect(page.locator('.pricing-overtime-sheet')).to_have_count(0)
+    trigger.click()
     expect(panel).to_be_hidden()
     expect(trigger).to_have_attribute('aria-expanded','false')
 

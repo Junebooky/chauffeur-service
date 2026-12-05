@@ -5,6 +5,7 @@ import { regionalRate, SERVICE_REGIONS, REGION_LABELS } from './regional-pricing
 import { money } from './utils'
 import { customQuoteEmail } from './contact'
 import SectionEyebrow from './components/ui/SectionEyebrow'
+import DisplayHeading from './components/ui/DisplayHeading'
 import OvertimeRates from './components/ui/OvertimeRates'
 import { trackContactClick, trackPricingSelect } from './analytics.mjs'
 
@@ -400,7 +401,7 @@ export default function PricingSection({
                     <header className="pricing-mobile-art">
                       <img src={plan.image} alt={plan.alt} loading="lazy" decoding="async" draggable={false} />
                       <div className="pricing-mobile-art-copy">
-                        <h3>{t(plan.lines.join(' '))}</h3>
+                        <DisplayHeading as="h3">{t(plan.lines.join(' '))}</DisplayHeading>
                         <p>{t(plan.eyebrow)}{plan.serviceId !== null && <span className="pricing-service-window"> {t('(9 AM – 6 PM)')}</span>}</p>
                       </div>
                     </header>

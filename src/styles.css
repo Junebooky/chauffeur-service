@@ -11908,7 +11908,7 @@ h3 {
   #services .pricing-mobile-art { position: relative; min-height: clamp(82px, 14dvh, 112px); display: flex; align-items: flex-end; padding: 13px 14px; isolation: isolate; }
   #services .pricing-mobile-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 52%; z-index: -2; }
   #services .pricing-mobile-art::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg,#08090be8,#08090b55 85%),linear-gradient(0deg,#0d0f12 0%,transparent 70%); z-index: -1; }
-  #services .pricing-mobile-art-copy h3 { margin: 0 !important; font-size: 24px; font-weight: 250; line-height: 1.16; color: #f4f5f7; }
+  #services .pricing-mobile-art-copy .chauffeur-display-heading { margin: 0 !important; font-size: clamp(23px, 6vw, 26px); font-weight: 200; line-height: 1.16; color: #f4f5f7; }
   #services .pricing-mobile-art-copy p { margin: 6px 0 0 !important; font-size: 10px; letter-spacing: .04em; color: #d2d4d8; line-height: 1.4; }
   #services .pricing-service-window { margin-inline-start: 4px; white-space: nowrap; }
   #services .pricing-mobile-body { flex: 1; display: flex; flex-direction: column; padding: 0 14px 5px; min-width: 0; }
@@ -11924,19 +11924,24 @@ h3 {
   #services .pricing-mobile-custom strong { font-size: 20px; font-weight: 300; }
   #services .pricing-mobile-custom ul { list-style: none; margin: 7px 0 !important; padding: 0 !important; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; color: #bfc3c9; font-size: 12px; line-height: 1.4; }
   #services .pricing-carousel-markers { margin-top: 0 !important; }
-  #services .pricing-overtime { border: 1px solid #ffffff29; border-radius: 12px; padding-inline: 10px; background: #101216a0; }
-  #services .pricing-overtime > button { min-height: 48px; gap: 8px; }
-  .pricing-overtime-sheet { position: fixed; inset: auto 0 0; margin: 0; width: 100%; max-width: none; max-height: 85dvh; border: 1px solid #ffffff36; border-radius: 20px 20px 0 0; background: #15171b; color: #f1f2f4; padding: 0; overflow: auto; overscroll-behavior: contain; }
-  .pricing-overtime-sheet::backdrop { background: #000a; }
-  .pricing-overtime-sheet-inner { padding: 12px 16px max(16px,env(safe-area-inset-bottom,0px)); }
-  .pricing-overtime-sheet-handle { width: 32px; height: 4px; border-radius: 99px; margin: 0 auto 8px; background: #777b82; }
-  .pricing-overtime-sheet header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .pricing-overtime-sheet header h3 { margin: 0; font-size: 18px; font-weight: 400; }
-  .pricing-overtime-sheet header button { display: grid; place-items: center; flex: none; width: 44px; min-height: 44px; color: #c8cbd0; }
-  .pricing-overtime-sheet [role="region"] { padding-inline: 0; }
+  /* Shared inline disclosure: no extra surface, modal, or touch focus box. */
+  #services .pricing-overtime { border: 0; border-block: 1px solid #ffffff24; border-radius: 0; padding: 0; background: transparent; box-shadow: none; }
+  #services .pricing-overtime > button { min-height: 48px; gap: 8px; padding-inline: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-tap-highlight-color: transparent; }
+  #services .pricing-overtime > button .rate-disclosure-description { display: none; }
+  #services .pricing-overtime > button:focus, #services .pricing-overtime > button:focus-visible { outline: none; box-shadow: none; }
+  #services .pricing-overtime > button:focus-visible > span { text-decoration: underline; text-decoration-color: #ffffff70; text-underline-offset: 4px; }
+  @media (pointer: coarse) {
+    #services .pricing-overtime > button:active > span { opacity: .78; }
+  }
+  #services #pricing-overtime-panel { padding-inline: 0; }
+  @media (prefers-reduced-motion: no-preference) {
+    #services #pricing-overtime-panel:not([hidden]) { animation: pricing-disclosure-reveal 260ms ease-out both; }
+  }
 }
 @media (max-width: 1023px) and (max-height: 700px) {
   #services .pricing-layout { gap: 8px !important; }
   #services .pricing-mobile-art { min-height: 76px; padding-block: 9px; }
   #services .pricing-matrix th, #services .pricing-matrix td { padding-block: 6px; }
 }
+
+@keyframes pricing-disclosure-reveal { from { opacity: 0; } to { opacity: 1; } }

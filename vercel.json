@@ -95,7 +95,8 @@
       "fix/local-first-place-search": false,
       "fix/mobile-place-sheet": false,
       "fix/picket-service-selected-day": false,
-      "fix/mobile-pricing-matrix": false
+      "fix/mobile-pricing-matrix": false,
+      "fix/mobile-pricing-editorial-polish": false
     }
   },
   "headers": [

@@ -126,7 +126,7 @@ test('one shared overtime disclosure follows the three-card carousel, with exact
     assert.ok(read('src/i18n/ko.ts').includes(JSON.stringify(key)+': '))
 })
 
-test('mobile matrix uses shared prices and isolated overtime sheet; desktop editorial remains',()=>{
+test('mobile matrix uses shared heading and inline disclosure; desktop editorial remains',()=>{
   const component=read('src/components/ui/OvertimeRates.tsx')
   const css=read('src/styles.css')
   assert.match(pricing,/!mobilePricing && <div/)
@@ -135,7 +135,10 @@ test('mobile matrix uses shared prices and isolated overtime sheet; desktop edit
   assert.match(pricing,/scope="col"/)
   assert.match(pricing,/scope="row"/)
   assert.match(css,/@media \(max-width: 1023px\) \{\s*#services \{/)
-  assert.match(component,/context === 'pricing' && matchMedia/)
-  assert.match(component,/el\.showModal\(\)/)
-  assert.match(component,/createPortal\(/)
+  assert.match(pricing,/<DisplayHeading as="h3">\{t\(plan\.lines\.join\(' '\)\)\}<\/DisplayHeading>/)
+  assert.doesNotMatch(component,/showModal|createPortal|mobileSheet/)
+  assert.match(component,/\{ratePanel\}/)
+  assert.match(css,/#services \.pricing-overtime \{ border: 0; border-block:/)
+  assert.match(css,/#services \.pricing-overtime > button:focus-visible \{ outline: none/)
+  assert.match(css,/#services \.pricing-overtime > button:focus-visible > span/)
 })

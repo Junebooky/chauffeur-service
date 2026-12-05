@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Plus, Minus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Plus, Minus } from 'lucide-react'
 import { useLocale } from '../../i18n/provider'
 import { OVERTIME_RATE_BANDS, EXCESS_MILEAGE_RATE, overtimeTiers, vehicleTier } from '../../regional-pricing.mjs'
 import { money } from '../../utils'
@@ -16,23 +15,6 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
   const { t } = useLocale()
   const [expanded, setExpanded] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
-  const dialog = useRef<HTMLDialogElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const [mobileSheet, setMobileSheet] = useState(() => context === 'pricing' && matchMedia('(max-width: 1023px)').matches)
-  useEffect(() => {
-    if (context !== 'pricing') return
-    const media = matchMedia('(max-width: 1023px)')
-    const update = () => { setExpanded(false); setMobileSheet(media.matches) }
-    media.addEventListener('change', update)
-    return () => media.removeEventListener('change', update)
-  }, [context])
-  useLayoutEffect(() => {
-    const el = dialog.current
-    if (!mobileSheet || !expanded || !el) return
-    el.showModal()
-    return () => { if (el.open) el.close() }
-  }, [mobileSheet, expanded])
-  const closeSheet = () => { setExpanded(false); requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true })) }
   const tiers = context === 'pricing' ? ['standard', 'premium'] as const : overtimeTiers(vehicleIds)
   const unknown = context !== 'pricing' && vehicleIds.some(id => !vehicleTier(id))
   const id = context === 'pricing' ? 'pricing-overtime' : 'booking-' + context + '-overtime'
@@ -40,7 +22,7 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
   const groupLabels = { standard: 'Carnival / Staria', premium: 'G90L / Sprinter' } as const
 
   useEffect(() => {
-    if (mobileSheet || !expanded || !panel.current) return
+    if (!expanded || !panel.current) return
     const el = panel.current
     const section = el.closest<HTMLElement>('#services')
     if (section && matchMedia('(min-width: 1024px)').matches) {
@@ -50,10 +32,10 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
     } else {
       el.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     }
-  }, [expanded, mobileSheet])
+  }, [expanded])
 
   const ratePanel = (
-    <div id={id + '-panel'} ref={panel} hidden={!expanded} role="region" aria-labelledby={id + (mobileSheet ? '-title' : '-trigger')} className="scroll-mt-[calc(var(--header)+12px)] px-1 pb-3">
+    <div id={id + '-panel'} ref={panel} hidden={!expanded} role="region" aria-labelledby={id + '-trigger'} className="scroll-mt-[calc(var(--header)+12px)] px-1 pb-3">
         {tiers.length > 0 && <table className="w-full table-fixed border-collapse !font-sans text-[11px] sm:text-xs">
           <thead className="text-white/70">
             <tr className="border-b border-white/15">
@@ -85,7 +67,6 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
     <div className={context === 'pricing' ? 'pricing-overtime shrink-0 border-y border-white/20' : 'booking-overtime shrink-0 min-w-0 border-t border-white/15'} data-rate-context={context}>
       {compact && <p className="!m-0 pt-2 !font-sans text-[11px] font-light leading-relaxed text-white/70">{t('Overtime and excess mileage charges may apply.')}</p>}
       <button
-        ref={trigger}
         id={id + '-trigger'}
         type="button"
         aria-expanded={expanded}
@@ -95,19 +76,11 @@ export default function OvertimeRates({ context = 'pricing', vehicleIds = [], ve
       >
         <span className="min-w-0">
           <span className="block !font-sans text-[13px] font-normal text-white/90 sm:text-sm">{t(compact ? 'View additional rates' : 'Overtime & Mileage Rates')}</span>
-          {!compact && <span className="block !font-sans text-[11px] font-light text-white/65">{vehicleLabel || t('View additional service charges')}</span>}
+          {!compact && <span className="rate-disclosure-description block !font-sans text-[11px] font-light text-white/65">{vehicleLabel || t('View additional service charges')}</span>}
         </span>
         {expanded ? <Minus size={17} strokeWidth={1.3} className="shrink-0 text-white/70" aria-hidden="true" /> : <Plus size={17} strokeWidth={1.3} className="shrink-0 text-white/70" aria-hidden="true" />}
       </button>
-      {mobileSheet ? (expanded && createPortal(
-        <dialog ref={dialog} className="pricing-overtime-sheet" aria-labelledby={id + '-title'} onCancel={event => { event.preventDefault(); closeSheet() }} onClick={event => { if (event.target === event.currentTarget) closeSheet() }}>
-          <div className="pricing-overtime-sheet-inner">
-            <div className="pricing-overtime-sheet-handle" aria-hidden="true" />
-            <header><h3 id={id + '-title'}>{t('Overtime & Mileage Rates')}</h3><button type="button" aria-label={t('Close rates')} onClick={closeSheet}><X size={20} /></button></header>
-            {ratePanel}
-          </div>
-        </dialog>, document.body
-      )) : ratePanel}
+      {ratePanel}
     </div>
   )
 }
