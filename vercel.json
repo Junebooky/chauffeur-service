@@ -134,5 +134,13 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/admin.js": {
+      "includeFiles": "{server/assets/liquid-silver-header.jpg,node_modules/pdfjs-dist/cmaps/**,node_modules/pdfjs-dist/standard_fonts/**,node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs,node_modules/@expo-google-fonts/noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf}"
+    },
+    "api/confirmation-download.js": {
+      "includeFiles": "{server/assets/liquid-silver-header.jpg,node_modules/pdfjs-dist/cmaps/**,node_modules/pdfjs-dist/standard_fonts/**,node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs,node_modules/@expo-google-fonts/noto-sans-kr/400Regular/NotoSansKR_400Regular.ttf}"
+    }
+  }
 }

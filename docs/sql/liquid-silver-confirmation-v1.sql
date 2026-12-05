@@ -3,7 +3,7 @@ create or replace function chauffeur.confirmation_snapshot_v1(p_reservation_id u
 returns jsonb language sql stable security invoker set search_path='' as $$
   select jsonb_build_object(
     'reference',r.reference,'name',r.customer_name,'email',r.customer_email,
-    'phone',r.customer_phone,'contactMethod',r.request_payload->>'contactMethod','messengerContact',r.request_payload->>'messengerContact',
+    'phone',r.customer_phone,'contactMethod',r.contact_method,'messengerContact',r.messenger_contact,
     'total',r.quoted_total,'taxIncluded',r.tax_included,'quoteRequired',r.quote_required,'options',r.options,
     'paymentMethod',p_payment_method,'updatedAt',r.updated_at,
     'preferredLocale',case when r.request_payload->>'preferredLocale'='ko' then 'ko' else 'en' end,

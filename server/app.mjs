@@ -18,6 +18,7 @@ import liveAdmin from '../api/admin.js'
 import gmailCallback from '../api/gmail/callback.js'
 import liveOverview from '../api/admin-overview.js'
 import journal from '../api/journal.js'
+import confirmationDownload from '../api/confirmation-download.js'
 
 export function createApp({
   databasePath = resolve('.data/reservations.sqlite'),
@@ -76,6 +77,7 @@ export function createApp({
   app.all('/api/gmail/callback', (req,res)=>{void gmailCallback(req,res)})
   app.all('/api/admin-overview', (req, res) => { void liveOverview(req, res) })
   app.all('/api/journal', (req,res)=>{void journal(req,res)})
+  app.all('/api/confirmation-download', (req,res)=>{void confirmationDownload(req,res)})
 
   const places = createPlaces({ now, ...placesOptions })
   if (hasDatabase() && process.env.CHAUFFEUR_USE_SQLITE !== 'true') {

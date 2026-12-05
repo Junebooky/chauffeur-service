@@ -1,4 +1,6 @@
 const ko = Object.freeze({
+  "Download PDF": "PDF 다운로드",
+  "Download PNG": "PNG 다운로드",
   "Phone": "전화번호",
   "Preferred contact": "선호 연락 수단",
   "Overtime & Mileage": "초과시간 및 주행거리",
