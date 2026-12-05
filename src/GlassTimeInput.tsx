@@ -87,6 +87,9 @@ export default function GlassTimeInput({
   const inputRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const navigatedByArrow = useRef(false)
+  const committedBlur = useRef(false)
+  const [mobileEditing, setMobileEditing] = useState(false)
+  const isMobile = () => window.matchMedia('(max-width: 1023px)').matches
 
   const [draft, setDraft] = useState(value)
   const [invalid, setInvalid] = useState(false)
@@ -187,6 +190,10 @@ export default function GlassTimeInput({
       onChange(nextTime)
     }
     setOpen(false)
+    if (isMobile() && inputRef.current === document.activeElement) {
+      committedBlur.current = true
+      try { inputRef.current?.blur() } finally { committedBlur.current = false }
+    }
   }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -210,7 +217,9 @@ export default function GlassTimeInput({
   }
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    const normalized = normalizeTime(draft)
+    setMobileEditing(false)
+    if (committedBlur.current) return
+    const normalized = normalizeTime(e.currentTarget.value)
     if (normalized) {
       setDraft(normalized)
       setInvalid(false)
@@ -242,7 +251,7 @@ export default function GlassTimeInput({
       if (!open) setOpen(true)
       else moveHighlight(-1)
     } else if (e.key === 'Enter') {
-      if (e.nativeEvent.isComposing) return
+      if (e.nativeEvent.isComposing || e.keyCode === 229) return
       e.preventDefault()
       if (open && navigatedByArrow.current && options[highlightedIndex]) {
         commitTime(options[highlightedIndex])
@@ -281,6 +290,7 @@ export default function GlassTimeInput({
           type="text"
           role="combobox"
           inputMode="numeric"
+          enterKeyHint="done"
           autoComplete="off"
           autoCorrect="off"
           spellCheck={false}
@@ -301,11 +311,30 @@ export default function GlassTimeInput({
           aria-invalid={invalid || undefined}
           disabled={disabled}
           className="glass-time-input"
-          onFocus={() => setOpen(true)}
+          onFocus={() => { setOpen(true); setMobileEditing(isMobile()) }}
           onChange={handleInputChange}
           onBlur={handleBlur}
           onKeyDown={handleKeyDown}
         />
+        {mobileEditing && (
+          <button
+            type="button"
+            className="glass-time-toggle"
+            aria-label={t('Done')}
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const normalized = normalizeTime(inputRef.current?.value ?? draft)
+              if (normalized) commitTime(normalized)
+              else {
+                setInvalid(true)
+                inputRef.current?.setCustomValidity(t(TIME_VALIDATION_MESSAGE))
+                inputRef.current?.reportValidity()
+              }
+            }}
+          >
+            <Check size={17} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           tabIndex={-1}
@@ -316,7 +345,7 @@ export default function GlassTimeInput({
           onClick={() => {
             if (disabled) return
             setOpen((prev) => !prev)
-            inputRef.current?.focus({ preventScroll: true })
+            if (!isMobile()) inputRef.current?.focus({ preventScroll: true })
           }}
         >
           <ChevronDown
@@ -357,7 +386,7 @@ export default function GlassTimeInput({
                   onMouseEnter={() => setHighlightedIndex(index)}
                   onClick={() => {
                     commitTime(option)
-                    inputRef.current?.focus({ preventScroll: true })
+                    if (!isMobile()) inputRef.current?.focus({ preventScroll: true })
                   }}
                 >
                   <span className="glass-select-option-main">
