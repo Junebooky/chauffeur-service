@@ -64,6 +64,15 @@ export function buildConfirmationPdf(snapshot){
  const pagesId=add(''),pageIds=[]
  let commands=[],y=0
  const rect=(x,b,w,h,color)=>commands.push(rgb(color)+' rg '+x+' '+b+' '+w+' '+h+' re f')
+ const stroke=(x1,y1,x2,y2,color=palette.rule,width=.6)=>commands.push(rgb(color)+' RG '+width+' w '+x1+' '+y1+' m '+x2+' '+y2+' l S')
+ const rounded=(x,b,w,h,r,fill,border=palette.rule)=>{
+  const k=r*.55228475, a=x+w, z=b+h
+  commands.push(rgb(fill)+' rg '+rgb(border)+' RG .6 w '+(x+r)+' '+b+' m '+(a-r)+' '+b+' l '+(a-r+k)+' '+b+' '+a+' '+(b+r-k)+' '+a+' '+(b+r)+' c '+a+' '+(z-r)+' l '+a+' '+(z-r+k)+' '+(a-r+k)+' '+z+' '+(a-r)+' '+z+' c '+(x+r)+' '+z+' l '+(x+r-k)+' '+z+' '+x+' '+(z-r+k)+' '+x+' '+(z-r)+' c '+x+' '+(b+r)+' l '+x+' '+(b+r-k)+' '+(x+r-k)+' '+b+' '+(x+r)+' '+b+' c h B')
+ }
+ const dot=(x,y,r=2.1)=>{
+  const k=r*.55228475
+  commands.push(rgb('#77777c')+' rg '+(x+r)+' '+y+' m '+(x+r)+' '+(y+k)+' '+(x+k)+' '+(y+r)+' '+x+' '+(y+r)+' c '+(x-k)+' '+(y+r)+' '+(x-r)+' '+(y+k)+' '+(x-r)+' '+y+' c '+(x-r)+' '+(y-k)+' '+(x-k)+' '+(y-r)+' '+x+' '+(y-r)+' c '+(x+k)+' '+(y-r)+' '+(x+r)+' '+(y-k)+' '+(x+r)+' '+y+' c f')
+ }
  const line=(value,x,b,size=10,color=palette.ink,heavy=false)=>{
   const t=normal(value);let cursor=x,run='',kind=''
   const flush=()=>{if(!run)return;const f=kind==='arrow'?'F4':kind==='latin'?(heavy?'F2':'F1'):'F3';const encoded=kind==='arrow'?'ae'.repeat(run.length):kind==='latin'?latin(run):utf16(run);commands.push('BT /'+f+' '+size+' Tf '+rgb(kind==='arrow'?palette.olive:color)+' rg 1 0 0 1 '+cursor.toFixed(2)+' '+b.toFixed(2)+' Tm <'+encoded+'> Tj ET');cursor+=measure(run,size,heavy);run=''}
@@ -86,11 +95,20 @@ export function buildConfirmationPdf(snapshot){
   if(first){
    if(image){const iw=340,bh=iw*dimensions.height/dimensions.width;commands.push('q '+iw+' 0 0 '+bh.toFixed(2)+' '+(W-iw)+' '+(H-bh).toFixed(2)+' cm /Banner Do Q')}
    line('J Chauffeur',M,H-26,15,palette.ink,true)
-   line(t('RESERVATION CONFIRMED'),M,H-48,9,palette.muted,true)
-   line(t('Your journey is confirmed.'),M,H-75,21,palette.ink)
-   rect(M,H-118,R-M,27,palette.footer)
-   line(t('Reference')+' '+snapshot.reference+' · '+t('Confirmed'),M+10,H-108,10,palette.ink,true)
-   y=H-139
+   line(t('RESERVATION CONFIRMED'),M,H-45,8,palette.muted,true)
+   if(locale==='ko')line(t('Your journey is confirmed.'),M,H-75,22,palette.ink)
+   else{line('Your journey',M,H-70,25,palette.ink);line('is confirmed.',M,H-96,25,palette.ink)}
+   line(locale==='ko'?t('Thank you for choosing CHAUFFEUR. We look forward to welcoming you.'):'Thank you for choosing J Chauffeur.',M,H-113,9,palette.muted)
+   rounded(M,H-156,R-M,32,8,palette.footer,'#f5f5f7')
+   const dates=snapshot.journeys.map(d=>locale==='ko'?documentDate(locale,d.date):date(d.date))
+   const range=dates[0]===dates.at(-1)?dates[0]:dates[0]+' - '+dates.at(-1)
+   line(t('Reference'),M+10,H-136,8,palette.muted)
+   line(snapshot.reference,M+10,H-148,10,palette.ink,true)
+   stroke(M+145,H-151,M+145,H-129)
+   line(t('DATES'),M+155,H-136,8,palette.muted)
+   line(range+' ('+snapshot.journeys.length+(locale==='ko'?'일':snapshot.journeys.length===1?' day':' days')+')',M+155,H-148,9,palette.ink,true)
+   line(t('Confirmed'),R-10-measure(t('Confirmed'),9,true),H-143,9,palette.ink,true)
+   y=H-178
   }else{
    line('J Chauffeur | '+t('RESERVATION CONFIRMED'),M,H-25,11,palette.ink,true)
    line(t('Reference')+' '+snapshot.reference+' | '+t('Itinerary continued'),M,H-44,9,palette.muted)
@@ -111,42 +129,57 @@ export function buildConfirmationPdf(snapshot){
  heading(t('DAILY ITINERARY')+' · '+snapshot.journeys.length+(locale==='ko'?'일':' '+(snapshot.journeys.length===1?'DAY':'DAYS')))
  const linesFor=d=>{
   const lines=[]
-  const addLines=(value,size,color,heavy=false,space=0)=>{const rows=wrap(value,TW,size,heavy);rows.forEach((t,i)=>lines.push({t,size,color,heavy,leading:size+3,space:i===0?space:0}))}
-  addLines((locale==='ko'?documentDate(locale,d.date):date(d.date))+' · '+serviceTime(d)+' KST',12,palette.ink,true)
+  const addLines=(value,size,color,heavy=false,space=0,route=false,indent=0)=>{
+   const rows=wrap(value,TW-indent-8,size,heavy)
+   rows.forEach((t,i)=>lines.push({t,size,color,heavy,leading:size+3,space:i===0?space:0,route:route&&i===0,indent}))
+  }
+  addLines(serviceTime(d)+' KST',12,palette.ink,true)
   addLines(nameOf(catalog.services,d.service)+' · '+nameOf(catalog.vehicles,d.vehicle),10,palette.body,false,2)
   if(d.flight)addLines(t('Flight')+' '+d.flight,9,palette.muted,false,2)
-  for(const [i,p] of routePoints(d).entries()){
-   addLines((i===0?'': '→ ')+p.name,10,palette.ink,true,2)
-   if(p.address&&p.address!==p.name)addLines(p.address,8.5,palette.muted,false,0)
+  for(const p of routePoints(d)){
+   addLines(p.name,10,palette.ink,true,2,true,12)
+   if(p.address&&p.address!==p.name)addLines(p.address,8.5,palette.muted,false,0,false,12)
   }
   return lines
  }
  for(const [i,d] of snapshot.journeys.entries()){
-  const rows=linesFor(d),height=rows.reduce((n,r)=>n+r.leading+r.space,0)+15
-  // Keep a day together whenever it fits a fresh continuation page. Long rows
-  // can split across pages, with the day label repeated rather than clipping.
+  const rows=linesFor(d),height=rows.reduce((n,r)=>n+r.leading+r.space,0)+16
   ensure(Math.min(height,650))
-  const label='DAY '+String(i+1).padStart(2,'0')
-  line(label,M,y,9,palette.olive,true)
-  const cost=money(d.total)
-  line(cost,R-measure(cost,10),y,10,palette.ink)
-  for(const r of rows){
-   if(y-r.space-r.leading<53){finish();start(false);line(label+' CONT.',M,y,8,palette.olive,true)}
-   y-=r.space;line(r.t,C,y,r.size,r.color,r.heavy);y-=r.leading
+  const label='DAY '+String(i+1).padStart(2,'0'),cost=money(d.total)
+  const fits=y-height>=53
+  if(fits){
+   rounded(M,y-height+7,R-M,height+3,8,'#fafafb','#e1e1e5')
+   stroke(C-11,y-height+15,C-11,y+2,'#e1e1e5')
   }
-  y-=3;rule(y);y-=15
+  line(label,M+9,y-2,10,palette.ink,true)
+  const dayDate=locale==='ko'?documentDate(locale,d.date):date(d.date)
+  line(dayDate,M+9,y-16,8.5,palette.muted)
+  line(cost,R-10-measure(cost,10,true),y-2,10,palette.ink,true)
+  let previousDot=null
+  for(const r of rows){
+   if(y-r.space-r.leading<53){finish();start(false);line(label+' CONT.',M,y,8,palette.olive,true);previousDot=null}
+   y-=r.space
+   if(r.route){
+    const centerY=y+3
+    if(previousDot!==null)stroke(C+3,previousDot,C+3,centerY,'#bfc0c5')
+    dot(C+3,centerY)
+    previousDot=centerY
+   }
+   line(r.t,C+r.indent,y,r.size,r.color,r.heavy)
+   y-=r.leading
+  }
+  y-=16
  }
  const options=(snapshot.options||[]).map(id=>t(bookingOptionName(id) || String(id??''))).join(', ')||t('None')
  const notes=[snapshot.paymentMethod==='on_site'?t('Payment on the day of your service.'):t('Payment as agreed with our team.'),t('We will share your chauffeur and vehicle details before your journey.'),t('For questions or changes, please reply to your confirmation email.')]
  const summaryHeight=wrap(t('Add-ons')+': '+options,R-M,9).length*13+44+notes.reduce((n,t)=>n+wrap(t,R-M,9).length*13,0)+14
  ensure(Math.min(summaryHeight,650))
  para(t('Add-ons')+': '+options,9,palette.body,false,13)
- y-=4;rule(y,'#d7ded4');y-=24
+ y-=4;rule(y);y-=24
  const total=money(snapshot.total)
  line(t('Confirmed service total')+' · '+(snapshot.taxIncluded?t('Tax included'):t('Tax excluded')),M,y,10,palette.body)
  line(total,R-measure(total,17,true),y,17,palette.ink,true)
  y-=24
- for(const note of notes)para(note,9,palette.muted,false,13)
  const rates=additionalPolicyRows(snapshot.additionalPricingPolicy)
  if(!rates)para(t('Additional rates were not recorded for this reservation. Please contact our team for confirmation.'),9,palette.muted,false,13)
  if(rates){
@@ -154,7 +187,7 @@ export function buildConfirmationPdf(snapshot){
   const unknown=t('Overtime rates for other vehicles are available on request.')
   // Keep the disclosure together, starting a continuation page if needed.
   const height=42+(rates.groups.length?27+rates.groups[0].rows.length*18:0)+24+wrap(notice,R-M,9).length*13+(rates.unknown?wrap(unknown,R-M,9).length*13:0)
-  ensure(height);y-=14;heading(t('ADDITIONAL CHARGES'))
+  ensure(height);y-=8;heading(t('ADDITIONAL CHARGES')+' · '+t('Overtime & Mileage'))
   const rateRow=(label,amount)=>{line(label,M,y,10,palette.body);line(amount,R-measure(amount,10),y,10,palette.ink);y-=10;rule(y);y-=8}
   if(rates.groups.length){
    const colWidth=(R-M-175)/rates.groups.length
@@ -166,10 +199,15 @@ export function buildConfirmationPdf(snapshot){
     y-=10;rule(y);y-=8
    }
   }
-  rateRow(t(rates.mileage.label)+' '+rates.mileage.distance+' km',rates.mileage.amount+t(rates.mileage.unit))
+  rounded(M,y-9,R-M,21,5,palette.footer,'#f5f5f7')
+  line(t(rates.mileage.label)+' '+rates.mileage.distance+' km',M+9,y,10,palette.body)
+  const mileage=rates.mileage.amount+t(rates.mileage.unit)
+  line(mileage,R-9-measure(mileage,10,true),y,10,palette.ink,true);y-=21
   if(rates.unknown)para(unknown,9,palette.muted,false,13)
   para(notice,9,palette.muted,false,13)
  }
+ ensure(24+notes.reduce((n,text)=>n+wrap(text,R-M,9).length*13,0));y-=5;heading(t('Payment & Information'))
+ for(const note of notes)para(note,9,palette.muted,false,13)
  finish()
  objects[pagesId]=Buffer.from('<< /Type /Pages /Count '+pageIds.length+' /Kids ['+pageIds.map(id=>id+' 0 R').join(' ')+'] >>')
  const root=add('<< /Type /Catalog /Pages '+pagesId+' 0 R >>')
