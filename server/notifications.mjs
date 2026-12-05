@@ -1,3 +1,4 @@
+import { silverHeader, SILVER_CID, serviceTime, routePoints } from './confirmation-layout.mjs'
 import { additionalPolicyRows } from '../src/additional-pricing-policy.mjs'
 import { bookingOptionName } from '../src/booking-options.mjs'
 import { documentCopy, documentDate } from '../src/i18n/document-copy.mjs'
@@ -80,7 +81,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
   const plainDays = days.map((day, i) =>
     `Day ${String(i + 1).padStart(2, '0')} · ${(locale === 'ko' ? documentDate(locale,day.date) : prettyDate(day.date))} · ${day.time} KST\n` +
     `${day.service} · ${day.vehicle}\n${day.pickup} → ${day.destination}\n` +
-    `${(day.stops || []).map((stop) => t('Stop') + ': ' + stop.location).join('\n')}\n` +
+    `${day.flight ? t('Flight')+': '+day.flight+'\n' : ''}${(day.stops || []).map((stop) => t('Stop') + ': ' + (stop.location||stop.place?.name||stop)).join('\n')}\n` +
     `${readableMoney(day.total)}`
   ).join('\n\n')
   const rates = additionalPolicyRows(details.additionalPricingPolicy)
@@ -109,9 +110,9 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     '', 'GUEST',
     'Name: ' + name,
     'Email: ' + email,
-    customer ? undefined : 'Phone: ' + phone,
-    customer ? undefined : 'Preferred contact: ' + method,
-    !customer && messenger ? 'Messenger: ' + messenger : '',
+    phone ? 'Phone: ' + phone : undefined,
+    method ? 'Preferred contact: ' + method : undefined,
+    messenger ? 'Messenger: ' + messenger : '',
     '', 'ITINERARY', plainDays,
     '', 'Add-ons: ' + options,
     (customer ? 'Confirmed service total, ' + taxLabel.toLowerCase() : 'Estimated total, tax excluded') + ': ' + readableMoney(total),
@@ -123,17 +124,18 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
     t('Reference') + ': ' + reference,
     t('Status') + ': ' + t('Confirmed'),
     name + ' 고객님, CHAUFFEUR를 이용해 주셔서 감사합니다.',
-    '', t('GUEST DETAILS'), t('Name') + ': ' + name, t('Email') + ': ' + email,
+    '', t('GUEST DETAILS'), t('Name') + ': ' + name, t('Email') + ': ' + email, ...(phone?[t('Phone')+': '+phone]:[]), ...(method?[t('Preferred contact')+': '+method]:[]), ...(messenger?[messenger]:[]),
     '', t('DAILY ITINERARY'), plainDays,
     '', t('Add-ons') + ': ' + options,
     t('Confirmed service total') + ' · ' + taxLabel + ': ' + readableMoney(total),
     ...rateLines,
     '', payment, t('Your reservation confirmation is attached.'), t('We will share the vehicle and chauffeur details before your journey.'), t('Please reply to this email with any questions.'),
   ].join('\n') : englishText
-  const attachments = EMAIL_HEADER_BUFFER
+  const selectedHeader = customer ? silverHeader : EMAIL_HEADER_BUFFER
+  const attachments = selectedHeader
     ? [{
-        filename: 'j-production-header.jpg',
-        content: EMAIL_HEADER_BUFFER,
+        filename: customer ? 'liquid-silver-header.jpg' : 'j-production-header.jpg',
+        content: selectedHeader,
         contentType: 'image/jpeg',
         cid: EMAIL_HEADER_CID,
         contentDisposition: 'inline',
@@ -142,7 +144,7 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
   const headerBanner = attachments.length
     ? `<img src="cid:${EMAIL_HEADER_CID}" width="640" height="130" alt="J Production — Team of Premium Chauffeur Service" style="display:block;width:100%;max-width:640px;height:auto;aspect-ratio:640/130;background:#171b1d;color:#171b1d;border:0">`
     : `<div style="padding:26px 36px 0"><div style="font-size:20px;font-weight:200;color:#f4f5f7;letter-spacing:0.02em">J Production</div><div style="margin-top:4px;font-size:10px;letter-spacing:1.2px;color:#c4cbd4">Team of Premium Chauffeur Service</div></div>`
-  const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head>
+  const operatorHtml = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"></head>
 <body style="margin:0;padding:24px 12px;background:#f0f2ef;font-family:'Helvetica Neue',Arial,Helvetica,sans-serif;color:#202723">
 <table role="presentation" align="center" cellpadding="0" cellspacing="0" width="100%" style="max-width:640px;background:#ffffff;border:1px solid #e1e5df;border-collapse:collapse">
 <tr><td style="background:#171b1d;color:#ffffff;padding:0">
@@ -174,7 +176,17 @@ export function buildOperatorEmail({ reference, status = 'pending', total, detai
 </td></tr>
 <tr><td style="background:#f7f8f6;border-top:1px solid #e5e7e2;padding:16px 36px;font-size:10px;color:#8b938d">J Production · Team of Premium Chauffeur Service · ${escapeHtml(reference)}${customer ? '' : '<br>Please treat guest contact information as confidential.'}</td></tr>
 </table></body></html>`
-  return { subject, html, text, replyTo: customer ? undefined : email, attachments }
+  const customerDay = (day,index) => {
+    const points = routePoints(day)
+    const route = points.map((p,i)=>`<tr><td width="15" valign="top" style="padding:4px 0 0;color:#77777c;font-size:11px;border-left:${i===points.length-1?'0':'1px solid #d2d2d7'}">●</td><td style="padding:2px 0 8px 7px;line-height:1.45;overflow-wrap:anywhere"><strong style="font-size:12px;color:#1d1d1f">${escapeHtml(p.name)}</strong>${p.address&&p.address!==p.name?`<div style="font-size:11px;color:#68686d">${escapeHtml(p.address)}</div>`:''}</td></tr>`).join('')
+    return `<tr><td style="padding:5px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fafafb;border:1px solid #e1e1e5;border-radius:12px"><tr><td valign="top" width="22%" style="padding:12px 8px 12px 12px;border-right:1px solid #e1e1e5"><strong style="font-size:12px">DAY ${String(index+1).padStart(2,'0')}</strong><div style="color:#68686d;font-size:11px;padding-top:5px">${escapeHtml(locale==='ko'?documentDate(locale,day.date):prettyDate(day.date))}</div></td><td valign="top" style="padding:12px 12px 5px;min-width:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td valign="top" style="font-size:13px;font-weight:700">${escapeHtml(serviceTime(day))} <span style="font-size:10px;font-weight:400">KST</span></td><td align="right" valign="top" style="font-size:12px;font-weight:700;white-space:nowrap;padding-left:5px">${escapeHtml(readableMoney(day.total))}</td></tr></table><div style="font-size:11px;color:#424245;padding:4px 0">${escapeHtml(day.service)} · ${escapeHtml(day.vehicle)}</div>${day.flight?`<div style="font-size:11px;color:#68686d;padding:2px 0 7px">${t('Flight')}: ${escapeHtml(day.flight)}</div>`:''}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:5px">${route}</table></td></tr></table></td></tr>`
+  }
+  const dates = days.map(d=>d.date)
+  const dateRange = dates.length ? (locale==='ko'?documentDate(locale,dates[0]):prettyDate(dates[0])) + (dates.length>1?' – '+(locale==='ko'?documentDate(locale,dates.at(-1)):prettyDate(dates.at(-1))):'') : ''
+  const contact = [email,phone,method ? t('Preferred contact')+': '+method : '',messenger].filter(Boolean).map(escapeHtml).join(' · ')
+  const customerRates = rates ? '<div style="padding:16px 0;border-top:1px solid #d2d2d7"><div style="font-size:15px;font-weight:600;padding-bottom:10px">'+t('ADDITIONAL CHARGES')+' · '+t('Overtime & Mileage')+'</div><table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:11px"><tr><th align="left" style="color:#68686d;padding:6px 0">Time (KST)</th>'+rates.groups.map(g=>'<th align="right" style="padding:6px 0 6px 4px">'+escapeHtml(t(g.label))+'</th>').join('')+'</tr>'+ (rates.groups.length?rates.groups[0].rows.map((r,i)=>'<tr><td style="padding:7px 0;border-top:1px solid #e5e5ea">'+escapeHtml(r.label.replace(' KST',''))+'</td>'+rates.groups.map(g=>'<td align="right" style="padding:7px 0 7px 4px;border-top:1px solid #e5e5ea;white-space:nowrap">'+escapeHtml(g.rows[i].amount+t(g.rows[i].unit))+'</td>').join('')+'</tr>').join(''):'')+'</table><table width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;background:#f5f5f7;border-radius:8px"><tr><td style="padding:9px;font-size:11px">'+escapeHtml(mileageLabel)+'</td><td align="right" style="padding:9px;font-size:12px;font-weight:600">'+escapeHtml(rates.mileage.amount+t(rates.mileage.unit))+'</td></tr></table>'+ (rates.unknown?'<p style="font-size:11px;color:#68686d">'+t('Overtime rates for other vehicles are available on request.')+'</p>':'')+'<p style="font-size:11px;color:#68686d;line-height:1.5">'+rateNotice+'</p></div>' : '<p style="font-size:11px;color:#68686d">'+t('Additional rates were not recorded for this reservation. Please contact our team for confirmation.')+'</p>'
+  const customerHtml = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#fff;color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,Helvetica Neue,Arial,sans-serif"><table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;background:#fff"><tr><td style="padding:16px 20px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="48%" valign="middle" style="padding:8px 0"><div style="font-size:17px;font-weight:700">J Chauffeur</div><div style="font-size:9px;letter-spacing:1.5px;color:#68686d;margin-top:14px">${t('RESERVATION CONFIRMED')}</div><div style="font-size:27px;font-weight:500;line-height:1.1;letter-spacing:-.8px;margin-top:8px">${t('Your journey is confirmed.')}</div></td><td width="52%" valign="top">${attachments.length?`<img src="cid:${SILVER_CID}" width="310" alt="" style="display:block;width:100%;max-width:310px;height:auto;border:0">`:''}</td></tr></table><p style="font-size:12px;color:#68686d;margin:4px 0 16px">${t('Thank you for choosing CHAUFFEUR. We look forward to welcoming you.')}</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f7;border-radius:12px"><tr><td style="padding:12px;font-size:11px;color:#68686d">${t('Reference')}<div style="font-size:13px;font-weight:700;color:#1d1d1f;padding-top:4px">${escapeHtml(reference)}</div></td><td style="padding:12px;font-size:11px;color:#68686d">${t('DATES')}<div style="font-size:12px;font-weight:600;color:#1d1d1f;padding-top:4px">${escapeHtml(dateRange)}</div></td><td align="right" style="padding:12px;font-size:11px;font-weight:600">${t('Confirmed')}</td></tr></table><div style="padding:16px 0;border-bottom:1px solid #e5e5ea"><div style="font-size:11px;color:#68686d">${t('GUEST DETAILS')}</div><div style="font-size:14px;font-weight:600;margin:5px 0">${escapeHtml(name)}</div><div style="font-size:11px;color:#68686d;overflow-wrap:anywhere">${contact}</div></div><div style="font-size:19px;letter-spacing:-.4px;padding:15px 0 8px;font-weight:600">${locale==='ko'?t('DAILY ITINERARY'):'Journey Ledger'} <span style="font-size:10px;font-weight:400;color:#68686d"> · ${days.length} · KST</span></div><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${days.map(customerDay).join('')}</table><div style="padding:12px 0;font-size:12px"><strong>${t('Add-ons')}</strong> · ${escapeHtml(options)}</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #d2d2d7"><tr><td style="padding:13px 0;font-size:13px;font-weight:600">${t('Confirmed service total')}<div style="font-size:11px;color:#68686d;font-weight:400">${taxLabel}</div></td><td align="right" style="font-size:21px;font-weight:700;white-space:nowrap">${escapeHtml(readableMoney(total))}</td></tr></table>${customerRates}<div style="border-top:1px solid #d2d2d7;padding:13px 0"><strong style="font-size:13px">${t('Payment & Information')}</strong><p style="font-size:12px;line-height:1.6;margin:6px 0;color:#424245">${escapeHtml(payment)}<br>${t('We will share your vehicle and chauffeur details before your journey.')}<br>${t('Please reply to this email with any questions.')}</p></div><div style="border-top:1px solid #e5e5ea;padding:15px 0;text-align:center;font-size:11px;color:#68686d">${t('Your reservation confirmation is attached.')}<br><br>J Production · CHAUFFEUR</div></td></tr></table></body></html>`
+  return { subject, html: customer ? customerHtml : operatorHtml, text, replyTo: customer ? undefined : email, attachments }
 }
 
 export function createOperatorNotifier({

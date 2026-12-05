@@ -1,4 +1,9 @@
 const ko = Object.freeze({
+  "Phone": "전화번호",
+  "Preferred contact": "선호 연락 수단",
+  "Overtime & Mileage": "초과시간 및 주행거리",
+  "Payment & Information": "결제 및 이용 안내",
+  "Additional rates were not recorded for this reservation. Please contact our team for confirmation.": "이 예약의 추가 요금 기록이 없습니다. 담당자에게 확인해 주세요.",
   "ADDITIONAL CHARGES": "추가 이용 요금",
   "Carnival / Staria": "카니발 / 스타리아",
   "G90L / Sprinter": "G90L / 스프린터",
