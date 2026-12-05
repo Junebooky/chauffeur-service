@@ -7,6 +7,7 @@ create or replace function chauffeur.confirmation_snapshot_v1(p_reservation_id u
 returns jsonb language sql stable security invoker set search_path='' as $$
   select jsonb_build_object(
     'reference',r.reference,'name',r.customer_name,'email',r.customer_email,
+    'phone',r.customer_phone,'contactMethod',r.contact_method,'messengerContact',r.messenger_contact,
     'total',r.quoted_total,'taxIncluded',r.tax_included,'quoteRequired',r.quote_required,'options',r.options,
     'picketServiceDate', (select d.service_date from chauffeur.reservation_days d where d.reservation_id=r.id and d.position::text=r.request_payload->>'picketServicePosition'),
     'paymentMethod',p_payment_method,'updatedAt',r.updated_at,
