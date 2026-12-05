@@ -1164,6 +1164,15 @@ export default function Booking({
                 id="booking-request-form"
                 ref={form}
                 onSubmit={submit}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return
+                  if (!window.matchMedia('(max-width: 1023px)').matches) return
+                  const input = event.target
+                  if (!(input instanceof HTMLInputElement) || input.readOnly || input.disabled || input.getAttribute('role') === 'combobox') return
+                  if (!['text', 'email', 'tel', 'number', 'url', 'password'].includes(input.type)) return
+                  event.preventDefault()
+                  input.blur()
+                }}
                 className={`booking-panel ${step === 0 ? (dailyScheduleOpen ? 'is-daily-schedule' : 'is-schedule-only') : 'is-split-view'}`}
               >
                 <div className="booking-main">
@@ -1385,6 +1394,7 @@ export default function Booking({
                               </span>
                               <input
                                 name="flight"
+                                enterKeyHint="done"
                                 maxLength={30}
                                 value={multiDay ? getRoute(dates[0]).flight : flight}
                                 onChange={(e) => {
@@ -1571,6 +1581,7 @@ export default function Booking({
                                   <span>{t("Flight number")} <small>{t("optional")}</small></span>
                                   <input
                                     name={`flight-${scheduleActiveDate}`}
+                                    enterKeyHint="done"
                                     maxLength={30}
                                     value={getRoute(scheduleActiveDate).flight}
                                     onChange={(event) => setRouteForDate(scheduleActiveDate, { flight: event.target.value })}
@@ -1724,6 +1735,7 @@ export default function Booking({
                           <div className="contact-input-wrap">
                             <input
                               name="name"
+                              enterKeyHint="done"
                               autoComplete="name"
                               required
                               maxLength={100}
@@ -1740,6 +1752,7 @@ export default function Booking({
                             <div className="contact-input-wrap">
                               <input
                                 name="email"
+                                enterKeyHint="done"
                                 type="email"
                                 autoComplete="email"
                                 required
@@ -1756,6 +1769,7 @@ export default function Booking({
                             <div className="contact-input-wrap">
                               <input
                                 name="phone"
+                                enterKeyHint="done"
                                 type="tel"
                                 autoComplete="tel"
                                 required
@@ -1831,6 +1845,7 @@ export default function Booking({
                                   <div className="contact-input-wrap">
                                     <input
                                       name="messenger-contact"
+                                      enterKeyHint="done"
                                       aria-label={contactMethod === 'whatsapp'
                                         ? 'WhatsApp number'
                                         : `${contactApp} ID or phone number`}
