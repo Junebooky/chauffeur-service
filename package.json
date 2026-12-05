@@ -17,11 +17,14 @@
     "seo:verify:live": "node scripts/verify-seo-release.mjs --live"
   },
   "dependencies": {
+    "@expo-google-fonts/noto-sans-kr": "0.4.4",
+    "@napi-rs/canvas": "0.1.80",
     "@vercel/functions": "3.9.6",
     "express": "5.1.0",
     "liquid-glass-react": "1.1.1",
     "lucide-react": "0.468.0",
     "nodemailer": "10.6.1",
+    "pdfjs-dist": "5.4.296",
     "react": "19.1.1",
     "react-dom": "19.1.1",
     "simple-liquid-glass": "5.6.0",

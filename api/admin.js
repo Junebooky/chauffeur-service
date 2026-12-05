@@ -1,3 +1,5 @@
+import { renderConfirmationPng } from '../server/confirmation-png.mjs'
+import { safeFilename } from '../server/confirmation-download.mjs'
 import { ApiError, db, fail, hasDatabase, noCache, onlyString, requireStaff, validUuid } from '../server/chauffeur-supabase.mjs'
 
 import { previewReconfirmation, recordReconfirmation } from '../server/pricing-reconfirmation.mjs'
@@ -94,6 +96,21 @@ export default async function handler(req,res) {
     } else if(action==='confirmation_preview') {
       roleCheck(staff.role,writeRoles)
       data=await getConfirmationPreview(requireId(b.reservation_id),b.payment_method)
+    } else if(action==='confirmation_png') {
+      const id=requireId(b.reservation_id)
+      let document
+      if(b.read_only===true){
+        const rows=await db('confirmation_deliveries?select=snapshot,pdf_base64&reservation_id=eq.'+id+'&limit=1')
+        if(!rows?.[0])throw new ApiError(404,'아직 발행된 확인서가 없어요.')
+        document=confirmationPreview(rows[0].snapshot)
+        if(rows[0].pdf_base64)document.pdfBase64=rows[0].pdf_base64
+      }else{
+        roleCheck(staff.role,writeRoles)
+        document=await getConfirmationPreview(id,b.payment_method)
+        if(document.updatedAt!==b.expected_updated_at)throw new ApiError(409,'예약 정보가 변경됐어요. 다시 미리보기를 열어 주세요.')
+      }
+      const png=await renderConfirmationPng(Buffer.from(document.pdfBase64,'base64'))
+      data={pngBase64:png.toString('base64'),filename:safeFilename(document.reference,'png')}
     } else if(action==='confirm_and_send') {
       roleCheck(staff.role,writeRoles)
       data=await confirmAndSend({id:requireId(b.reservation_id),expectedStatus:b.expected_status,

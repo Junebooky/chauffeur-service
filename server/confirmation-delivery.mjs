@@ -1,3 +1,5 @@
+import { renderConfirmationPng } from './confirmation-png.mjs'
+import { confirmationLinks, safeFilename } from './confirmation-download.mjs'
 import { gmailConfigured,automaticMailReady,prepareAutomaticMail,GmailDeliveryError } from './gmail.mjs'
 import { buildCustomerConfirmation } from './notifications.mjs'
 import { buildConfirmationPdf } from './confirmation-pdf.mjs'
@@ -71,13 +73,14 @@ export async function sendQueuedConfirmation(id,staffId,{prepare=prepareAutomati
     }
     validateConfirmation(claim.snapshot)
     const snapshot=claim.snapshot
-    const email=buildCustomerConfirmation(snapshot)
     const pdf=claim.pdf_base64?Buffer.from(claim.pdf_base64,'base64'):buildConfirmationPdf(snapshot)
+    const png=await renderConfirmationPng(pdf)
+    const email=buildCustomerConfirmation(snapshot,{downloads:confirmationLinks(id)})
     const messageId='<chauffeur.confirmation.'+id+'@gmail.com>'
     await update({pdf_base64:pdf.toString('base64'),message_id:messageId})
     const send=await prepare({
       to:snapshot.email,subject:email.subject,text:email.text,html:email.html,
-      attachments:[...email.attachments,{filename:snapshot.reference+'-Confirmation.pdf',content:pdf,contentType:'application/pdf'}],
+      attachments:[...email.attachments,{filename:safeFilename(snapshot.reference,'pdf'),content:pdf,contentType:'application/pdf'},{filename:safeFilename(snapshot.reference,'png'),content:png,contentType:'image/png'}],
       messageId,
     })
     attempted=true

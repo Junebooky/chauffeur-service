@@ -71,6 +71,9 @@ test('Gmail delivery attaches PDF, uses customer as sole recipient, and never si
     assert.equal(status,'sent')
     assert.equal(sent.to,sample.email)
     assert.ok(sent.attachments.some(a=>a.filename.endsWith('-Confirmation.pdf')&&a.content.subarray(0,5).equals(Buffer.from('%PDF-'))))
+    assert.ok(sent.attachments.some(a=>a.filename.endsWith('-Confirmation.png')&&a.content.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'))))
+    assert.match(sent.html,/Download PDF/)
+    assert.match(sent.html,/Download PNG/)
     assert.ok(updates.some(x=>x.status==='sent'))
     await assert.rejects(sendQueuedConfirmation(id,id,{configured:()=>true,prepare:async()=>{throw Error('duplicate')}}),/이미 발송/)
     claimable=true

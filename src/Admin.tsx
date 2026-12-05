@@ -34,12 +34,13 @@ type Notification = Pick<Delivery,'reservation_id'|'status'|'attempts'|'sent_at'
 type Snapshot = {role:string;reservations:Reservation[];days:Journey[];deliveries:Delivery[];notifications:Notification[]}
 type Preview = {subject:string;html:string;to:string;reference:string;total:number;taxIncluded:boolean;updatedAt:string;pdfBase64:string;filename:string;mailConfigured:boolean;paymentMethod:'on_site'|'separate'}
 const deliveryLabels:Record<string,string>={pending:'발송 대기',sending:'발송 결과 확인 필요',sent:'발송 완료',failed:'발송 실패',uncertain:'발송 결과 확인 필요'}
-function downloadConfirmation(preview:Preview){
-  const bytes=Uint8Array.from(atob(preview.pdfBase64),c=>c.charCodeAt(0))
-  const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}))
-  const link=document.createElement('a');link.href=url;link.download=preview.filename;link.click()
+function downloadFile(base64:string,filename:string,type:string){
+  const bytes=Uint8Array.from(atob(base64),c=>c.charCodeAt(0))
+  const url=URL.createObjectURL(new Blob([bytes],{type}))
+  const link=document.createElement('a');link.href=url;link.download=filename;link.click()
   window.setTimeout(()=>URL.revokeObjectURL(url),1000)
 }
+function downloadConfirmation(preview:Preview){downloadFile(preview.pdfBase64,preview.filename,'application/pdf')}
 
 const DB_URL = import.meta.env.VITE_SUPABASE_URL as string|undefined
 const PUBLIC_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string|undefined
@@ -389,7 +390,15 @@ export default function Admin(){
         <div className="admin-confirmation-meta"><small>받는 사람</small><strong>{preview.to}</strong><small>제목</small><strong>{preview.subject}</strong><small>서비스 금액</small><strong>{moneyKo(preview.total)} · {preview.taxIncluded?'세금 포함':'세금 별도'}</strong></div>
         {!previewReadOnly&&<label className="admin-confirmation-payment">결제 안내<select value={paymentMethod} disabled={previewPending||pending} onChange={e=>{const method=e.target.value as 'on_site'|'separate';setPaymentMethod(method);void openPreview(false,method)}}><option value="on_site">현장결제</option><option value="separate">고객과 별도 협의</option></select></label>}
         <iframe title="고객용 확정 이메일 미리보기" sandbox="" srcDoc={preview.html} className="admin-confirmation-email"/>
-        <button className="admin-secondary" type="button" onClick={()=>downloadConfirmation(preview)}><FileText size={16}/> {preview.filename} 확인서 받기</button>
+        <button className="admin-secondary" type="button" onClick={()=>downloadConfirmation(preview)}><FileText size={16}/> PDF 확인서 받기</button>
+        <button className="admin-secondary" type="button" disabled={previewPending||pending} onClick={async()=>{
+          if(!previewId)return
+          setPreviewPending(true);setError('')
+          try{const res=await api('POST',{action:'confirmation_png',reservation_id:previewId,read_only:previewReadOnly,payment_method:preview.paymentMethod,expected_updated_at:preview.updatedAt})
+            downloadFile(res.data.pngBase64,res.data.filename,'image/png')
+          }catch(err){setError(err instanceof Error?err.message:'PNG 확인서를 생성하지 못했어요.')}
+          finally{setPreviewPending(false)}
+        }}><FileText size={16}/> PNG 확인서 받기</button>
         {!previewReadOnly&&<><p className="admin-ko-caption">{preview.mailConfigured?'확정 후 이메일이 전송돼요. 차량·기사 배정은 필요하지 않아요.':'메일 설정이 아직 없어요. 예약은 먼저 확정하고, 설정 후 다시 보내면 돼요.'}</p><button className="admin-primary" type="button" disabled={pending||previewPending} onClick={()=>void sendConfirmation()}>{pending?'예약을 확정하고 있어요…':preview.mailConfigured?'예약 확정하고 이메일 보내기':'예약 먼저 확정하기'} <ArrowRight size={15}/></button></>}
     </dialog>}
   </div>
