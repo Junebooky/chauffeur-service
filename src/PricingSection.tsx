@@ -92,6 +92,13 @@ export default function PricingSection({
   const settledIndexRef = useRef(0)
   const [activePlanIndex, setActivePlanIndex] = useState(0)
   const [statusAnnouncement, setStatusAnnouncement] = useState('')
+  const [mobilePricing, setMobilePricing] = useState(() => matchMedia('(max-width: 1023px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(max-width: 1023px)')
+    const update = () => setMobilePricing(media.matches)
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [])
 
   useEffect(() => {
     const track = trackRef.current
@@ -228,10 +235,10 @@ export default function PricingSection({
       />
 
       {/* Content Wrapper */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1380px] shrink-0 flex-col gap-9 lg:min-h-full lg:gap-4">
+      <div className="pricing-layout relative z-10 mx-auto flex w-full max-w-[1380px] shrink-0 flex-col gap-9 lg:min-h-full lg:gap-4">
         {/* Section Header positioned higher up */}
-        <div className="pl-1">
-          <div className="mb-3.5">
+        <div className="pricing-heading pl-1">
+          <div className="pricing-eyebrow mb-3.5">
             <SectionEyebrow linePosition="after">PRICING PLANS</SectionEyebrow>
           </div>
           <h2
@@ -265,7 +272,7 @@ export default function PricingSection({
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${index + 1} of ${PRICING_PLANS.length}`}
-                className="group relative flex min-h-[clamp(380px,49dvh,525px)] w-[82dvw] max-w-[360px] shrink-0 snap-center snap-always flex-col justify-between rounded-[18px] border border-[#e5dfd5]/35 bg-[#050608] shadow-[0_26px_60px_rgba(0,0,0,0.84),inset_0_1px_0_rgba(255,250,242,0.26)] transition-all duration-300 hover:-translate-y-1 hover:border-[#f4f5f7]/30 focus-within:-translate-y-1 focus-within:border-[#f4f5f7]/40 lg:h-[clamp(400px,49dvh,525px)] lg:w-auto lg:max-w-none lg:shrink lg:snap-none"
+                className="pricing-plan-card group relative flex min-h-[clamp(380px,49dvh,525px)] w-[82dvw] max-w-[360px] shrink-0 snap-center snap-always flex-col justify-between rounded-[18px] border border-[#e5dfd5]/35 bg-[#050608] shadow-[0_26px_60px_rgba(0,0,0,0.84),inset_0_1px_0_rgba(255,250,242,0.26)] transition-all duration-300 hover:-translate-y-1 hover:border-[#f4f5f7]/30 focus-within:-translate-y-1 focus-within:border-[#f4f5f7]/40 lg:h-[clamp(400px,49dvh,525px)] lg:w-auto lg:max-w-none lg:shrink lg:snap-none"
               >
                 {/* Clockwise Border Beam Halo (subtle soft bloom on hover/focus, active slide only on mobile) */}
                 <span
@@ -293,8 +300,8 @@ export default function PricingSection({
                   />
                 </span>
 
-                {/* Clipped Card Interior */}
-                <div className="relative flex h-full w-full flex-col justify-between overflow-clip rounded-[17px]">
+                {/* Desktop editorial artwork and hover drawer remain unchanged. */}
+                {!mobilePricing && <div className="relative flex h-full w-full flex-col justify-between overflow-clip rounded-[17px]">
                   <img
                     src={plan.image}
                     alt={plan.alt}
@@ -387,7 +394,52 @@ export default function PricingSection({
                       </button>
                     </div>
                   </div>
-                </div>
+                </div>}
+                {mobilePricing && (
+                  <div className="pricing-mobile-card">
+                    <header className="pricing-mobile-art">
+                      <img src={plan.image} alt={plan.alt} loading="lazy" decoding="async" draggable={false} />
+                      <div className="pricing-mobile-art-copy">
+                        <h3>{t(plan.lines.join(' '))}</h3>
+                        <p>{t(plan.eyebrow)}{plan.serviceId !== null && <span className="pricing-service-window"> {t('(9 AM – 6 PM)')}</span>}</p>
+                      </div>
+                    </header>
+                    <div className="pricing-mobile-body">
+                      {plan.serviceId !== null ? (
+                        <>
+                          <table className="pricing-matrix" aria-label={t('Regional pricing')}>
+                            <thead><tr>
+                              <th scope="col">{t('Region')}</th>
+                              {PRICE_TIERS.map(tier => <th scope="col" key={tier.id}>
+                                <span>{t(tier.id === 'standard' ? 'Standard' : 'Premium')}</span>
+                                <small>{t(tier.id === 'standard' ? 'Carnival / Staria' : 'G90L / Sprinter')}</small>
+                              </th>)}
+                            </tr></thead>
+                            <tbody>
+                              {SERVICE_REGIONS[plan.serviceId!].map(region => <tr key={region}>
+                                <th scope="row">{t(REGION_LABELS[region])}</th>
+                                {PRICE_TIERS.map(tier => {
+                                  const price = regionalRate(plan.serviceId, region, tier.representativeVehicleId)
+                                  return <td key={tier.id}><strong className="tabular-nums">{price === null ? t('Ask for rate') : money(price)}</strong></td>
+                                })}
+                              </tr>)}
+                            </tbody>
+                          </table>
+                          <p className="pricing-mobile-tax">{t('KRW · TAX excluded')}</p>
+                        </>
+                      ) : (
+                        <div className="pricing-mobile-custom">
+                          <strong>{t('Tailored Quote')}</strong>
+                          <ul>{CUSTOM_SERVICE_EXAMPLES.map(example => <li key={example}>{t(example)}</li>)}</ul>
+                        </div>
+                      )}
+                      <button type="button" className="pricing-mobile-cta" onClick={() => { navigateToReservation(plan.serviceId) }}
+                        aria-label={plan.serviceId === null ? 'Email us for a custom quote' : `Plan your ${plan.lines.join(' ').toLowerCase()} journey`}>
+                        {t(plan.serviceId === null ? 'Email us for a custom quote' : 'Plan your journey')} <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
               </article>
             ))}
           </div>

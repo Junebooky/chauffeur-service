@@ -52,6 +52,14 @@ def check_pricing_window(page, width, locale):
         page.locator('.mobile-menu-toggle').click()
         page.locator('#mobile-nav button').nth(2).click()
     cards = page.locator('#services .pricing-carousel-track article')
+    if width < 1024:
+        expect(cards.nth(0).locator('.pricing-matrix')).to_be_visible()
+        expect(page.locator('.pricing-carousel-markers')).to_be_visible()
+        page.wait_for_function("""() => {const section=document.querySelector('#services');return Math.abs(section.getBoundingClientRect().top)<3}""")
+        assert page.locator('#pricing-overtime-trigger').evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+2 }"), 'Overtime trigger not in initial pricing viewport'
+        assert page.locator('.pricing-carousel-markers').evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+2 }"), 'Carousel controls not in initial pricing viewport'
+    else:
+        expect(page.locator('.pricing-matrix')).to_have_count(0)
     for index, duration in enumerate([3,9]):
         card = cards.nth(index)
         window = card.locator('.pricing-service-window')
@@ -62,6 +70,10 @@ def check_pricing_window(page, width, locale):
         expect(window).to_be_visible()
         expect(window).to_have_text('(오전 9시 – 오후 6시)' if locale == 'ko' else '(9 AM – 6 PM)')
         expect(card.locator('strong.tabular-nums')).to_have_count(4)
+        if width < 1024:
+            assert card.locator('.pricing-matrix').evaluate("el => el.scrollWidth <= el.clientWidth+2"), 'Mobile price matrix overflows'
+            for price in (['200,000','220,000','350,000','400,000'] if index == 0 else ['430,000','480,000','800,000','900,000']):
+                expect(card.locator('.pricing-matrix')).to_contain_text(price)
         expect(window.locator('..')).to_contain_text(f'{duration}시간' if locale == 'ko' else f'{duration} HOURS')
         assert window.evaluate("el => el.getBoundingClientRect().right <= el.parentElement.getBoundingClientRect().right + 2"), 'Service time label overflow'
     expect(cards.nth(2).locator('.pricing-service-window')).to_have_count(0)
@@ -85,7 +97,13 @@ def check_pricing_window(page, width, locale):
     assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.left>=-2 && r.right<=innerWidth+2 && el.scrollWidth<=el.clientWidth+2 }"), 'Overtime panel horizontal overflow'
     assert panel.evaluate("el => { const r=el.getBoundingClientRect(); return r.top>=0 && r.bottom<=innerHeight+3 }"), 'Overtime panel clipped by viewport'
     page.screenshot(path=str(OUT/f'{width}-{locale}-overtime-expanded.png'))
-    trigger.click()
+    if width < 1024:
+        expect(page.locator('.pricing-overtime-sheet')).to_be_visible()
+        page.locator('.pricing-overtime-sheet header button').click()
+        expect(page.locator('.pricing-overtime-sheet')).to_have_count(0)
+    else:
+        expect(page.locator('.pricing-overtime-sheet')).to_have_count(0)
+        trigger.click()
     expect(panel).to_be_hidden()
     expect(trigger).to_have_attribute('aria-expanded','false')
 

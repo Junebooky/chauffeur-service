@@ -125,3 +125,17 @@ test('one shared overtime disclosure follows the three-card carousel, with exact
   for(const key of ['Overtime & Mileage Rates','View additional service charges','Time (KST)','Carnival / Staria','G90L / Sprinter','Excess Mileage','All vehicles'])
     assert.ok(read('src/i18n/ko.ts').includes(JSON.stringify(key)+': '))
 })
+
+test('mobile matrix uses shared prices and isolated overtime sheet; desktop editorial remains',()=>{
+  const component=read('src/components/ui/OvertimeRates.tsx')
+  const css=read('src/styles.css')
+  assert.match(pricing,/!mobilePricing && <div/)
+  assert.match(pricing,/mobilePricing && \(/)
+  assert.match(pricing,/className="pricing-matrix"/)
+  assert.match(pricing,/scope="col"/)
+  assert.match(pricing,/scope="row"/)
+  assert.match(css,/@media \(max-width: 1023px\) \{\s*#services \{/)
+  assert.match(component,/context === 'pricing' && matchMedia/)
+  assert.match(component,/el\.showModal\(\)/)
+  assert.match(component,/createPortal\(/)
+})
