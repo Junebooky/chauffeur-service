@@ -97,3 +97,29 @@ export function overtimeTiers(vehicleIds) {
   const selected = new Set(vehicleIds.map(vehicleTier))
   return ['standard', 'premium'].filter(tier => selected.has(tier))
 }
+
+// Presentation only: retain actual selected model names without exposing rate-tier peers.
+export function selectedVehicleLabel(id) {
+  switch (id) {
+    case 'g90': return 'G90L'
+    case 'staria': return 'Staria'
+    case 'carnival_limousine': return 'Carnival'
+    case 'sprinter_319': case 'sprinter_519': return 'Sprinter'
+    default: return catalog.vehicles.find(v => v.id === id)?.name ?? id
+  }
+}
+export function overtimeVehicleLabel(vehicleIds) {
+  const order = ['carnival_limousine','staria','g90','sprinter_319','sprinter_519']
+  const selected = new Set(vehicleIds)
+  return [...new Set([...order.filter(id => selected.has(id)), ...vehicleIds.filter(id => !order.includes(id))].map(selectedVehicleLabel))].join(' / ')
+}
+// Aggregate only base rates already calculated by bookingRate; extras stay separate.
+export function vehicleBaseRows(pricedDays) {
+  const groups = new Map()
+  for (const {day,rate} of pricedDays) {
+    const row = groups.get(day.vehicle)
+    if (row) { row.count++; row.base = row.base === null || rate.base === null ? null : row.base + rate.base }
+    else groups.set(day.vehicle,{vehicle:day.vehicle,count:1,base:rate.base})
+  }
+  return [...groups.values()]
+}

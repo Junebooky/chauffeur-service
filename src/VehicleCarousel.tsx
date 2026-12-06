@@ -16,6 +16,7 @@ export default function VehicleCarousel({
   availability,
   priceForVehicle,
   priceContext,
+  singleVehicleOnMobile = false,
   ariaLabel = 'Interactive vehicle selection',
 }: {
   value: string
@@ -23,6 +24,7 @@ export default function VehicleCarousel({
   availability: Record<string, boolean>
   priceForVehicle?: (vehicleId: string) => number | null
   priceContext?: string
+  singleVehicleOnMobile?: boolean
   ariaLabel?: string
 }) {
   const { t } = useLocale()
@@ -36,6 +38,15 @@ export default function VehicleCarousel({
   const touch = useRef({ x: 0, y: 0 })
   const suppressed = useRef(0)
   const [showSpecs, setShowSpecs] = useState(false)
+  const [mobile, setMobile] = useState(() => matchMedia('(max-width: 1023px)').matches)
+  useEffect(() => {
+    const media = matchMedia('(max-width: 1023px)')
+    const update = () => setMobile(media.matches)
+    if (media.addEventListener) { media.addEventListener('change', update); return () => media.removeEventListener('change', update) }
+    media.addListener(update)
+    return () => media.removeListener(update)
+  }, [])
+  const singleVehicle = singleVehicleOnMobile && mobile
 
   // Pre-load and pre-decode all 4 vehicle textures into GPU cache
   useEffect(() => {
@@ -157,12 +168,13 @@ export default function VehicleCarousel({
         </div>
       </div>
 
-      <div className="fleet-stage">
+      <div className={`fleet-stage${singleVehicle ? ' is-single-vehicle' : ''}`}>
         <div className="fleet-orbit" aria-hidden="true" />
         <div className="fleet-lens-glow" aria-hidden="true" />
 
         {visibleVehicles.map((v, i) => {
-          const style = getCarStyle(i)
+          if (singleVehicle && i !== active) return null
+          const style = singleVehicle ? { transform: 'none', zIndex: 10, opacity: 1 } : getCarStyle(i)
           const isSelected = value === v.id
           return (
             <button
@@ -170,7 +182,7 @@ export default function VehicleCarousel({
               key={v.id}
               aria-label={`${v.name} — ${t(v.model)}`}
               aria-pressed={isSelected}
-              className={`fleet-car ${isSelected ? 'fleet-center' : ''}`}
+              className={`fleet-car ${isSelected || singleVehicle ? 'fleet-center' : ''}`}
               style={style}
               onClick={() => {
                 if (performance.now() >= suppressed.current) onChange(v.id)

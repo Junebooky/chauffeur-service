@@ -191,3 +191,16 @@ test('confirmation snapshot migration preserves locale, original policy and rest
  assert.match(sql,/to service_role/)
  assert.doesNotMatch(sql,/update chauffeur\.reservations/i)
 })
+
+test('confirmation additional rates show only actually selected models, preserving historical amounts',()=>{
+ const g90={date:'2027-01-02',service:'airport',vehicle:'g90'}
+ const staria={...g90,date:'2027-01-03',vehicle:'staria'}
+ const sprinter={...g90,date:'2027-01-04',vehicle:'sprinter_319'}
+ const policy=captureAdditionalPricingPolicy([g90],'overtime-v1')
+ policy.groups[0].bands[0].perHour=61000
+ assert.equal(additionalPolicyRows(policy).groups[0].label,'G90L')
+ assert.equal(additionalPolicyRows(policy).groups[0].rows[0].amount,'KRW 61,000')
+ assert.equal(additionalPolicyRows(captureAdditionalPricingPolicy([sprinter],'overtime-v1')).groups[0].label,'Sprinter')
+ assert.deepEqual(additionalPolicyRows(captureAdditionalPricingPolicy([g90,staria],'overtime-v1')).groups.map(g=>g.label),['Staria','G90L'])
+ assert.equal(additionalPolicyRows(captureAdditionalPricingPolicy([g90,sprinter],'overtime-v1')).groups[0].label,'G90L / Sprinter')
+})

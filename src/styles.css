@@ -11945,3 +11945,11 @@ h3 {
 }
 
 @keyframes pricing-disclosure-reveal { from { opacity: 0; } to { opacity: 1; } }
+
+/* Booking-only mobile showroom: one selected vehicle, with the existing controls. */
+@media (max-width: 1023px) {
+  .booking-glass-stage.is-expanded .fleet-stage.is-single-vehicle { overflow: hidden !important; }
+  .booking-glass-stage.is-expanded .fleet-stage.is-single-vehicle .fleet-car { width: 78% !important; left: 11% !important; transform: none !important; }
+  .booking-glass-stage.is-expanded .fleet-stage.is-single-vehicle .fleet-car:not(.fleet-center) { display: none !important; }
+  .booking-glass-stage.is-expanded .fleet-stage.is-single-vehicle .fleet-arrow { width: 44px !important; height: 44px !important; top: calc(50% - 22px); }
+}

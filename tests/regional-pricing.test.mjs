@@ -52,3 +52,16 @@ test('overtime disclosure groups follow the selected vehicles, deduplicate and n
   assert.equal(bookingRate({...day,vehicle:'g90'}).total,800000)
   assert.equal(bookingRate({...day,time:'10:00'}).quoteRequired,true)
 })
+
+import { selectedVehicleLabel, overtimeVehicleLabel, vehicleBaseRows } from '../src/regional-pricing.mjs'
+test('selected vehicle labels do not expose unselected peers or require modern Object.hasOwn',()=>{
+ for(const [id,label] of [['g90','G90L'],['sprinter_319','Sprinter'],['staria','Staria'],['carnival_limousine','Carnival']]) {assert.equal(selectedVehicleLabel(id),label);assert.equal(overtimeVehicleLabel([id]),label)}
+ assert.equal(overtimeVehicleLabel(['g90','g90','sprinter_319']),'G90L / Sprinter')
+})
+test('multi-day actual base charges stay separate from add-ons and preserve quote-required values',()=>{
+ const rated=[{day:{vehicle:'staria'},rate:{base:220000,total:370000}},{day:{vehicle:'g90'},rate:{base:800000,total:900000}},{day:{vehicle:'staria'},rate:{base:220000,total:320000}}]
+ const rows=vehicleBaseRows(rated)
+ assert.deepEqual(rows,[{vehicle:'staria',count:2,base:440000},{vehicle:'g90',count:1,base:800000}])
+ assert.equal(rows.reduce((sum,row)=>sum+row.base,0)+350000,1590000)
+ assert.equal(vehicleBaseRows([...rated,{day:{vehicle:'g90'},rate:{base:null,total:null}}])[1].base,null)
+})

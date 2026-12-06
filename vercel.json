@@ -96,7 +96,8 @@
       "fix/mobile-place-sheet": false,
       "fix/picket-service-selected-day": false,
       "fix/mobile-pricing-matrix": false,
-      "fix/mobile-pricing-editorial-polish": false
+      "fix/mobile-pricing-editorial-polish": false,
+      "fix/booking-selected-vehicle-polish": false
     }
   },
   "headers": [
