@@ -11,8 +11,11 @@ function Arrival({ reduced }: { reduced: boolean }) {
     eager: true, query: '?url', import: 'default',
   })
   const image = (id: string) => assets['./experience/arrival/' + id + '.webp']
-  const layered = Boolean(image('A02') && image('A03'))
-  const desktop = layered ? image('A02') : image('A01') || '/media/hero/bg_005.png'
+  const master = image('A01') || '/media/hero/bg_005.png'
+  const hotel = image('A02')
+  const car = image('A03')
+  const mobile = image('A04')
+  const layered = Boolean(hotel && car)
 
   useEffect(() => {
     const root = scene.current
@@ -24,7 +27,7 @@ function Arrival({ reduced }: { reduced: boolean }) {
     const draw = () => {
       frame = 0
       const progress = Math.min(1, Math.max(0, -root.getBoundingClientRect().top / Math.max(root.clientHeight, 1)))
-      root.style.setProperty('--push', String(1.04 + progress * 0.1))
+      root.style.setProperty('--push', String(1.04 + progress * 0.06))
       root.style.setProperty('--pan', 'translate3d(' + x + 'px,' + y + 'px,0)')
       root.style.setProperty('--near', 'translate3d(' + x * 0.55 + 'px,' + y * 0.55 + 'px,0)')
     }
@@ -47,20 +50,82 @@ function Arrival({ reduced }: { reduced: boolean }) {
   }, [reduced])
 
   return (
-    <div ref={scene} className="hero-backdrop" aria-hidden="true">
+    <div ref={scene} className="hero-backdrop arrival-scene" aria-hidden="true">
       <style>{`
-        .arrival-frame { position:absolute; inset:0; transform:var(--pan, translateZ(0)) scale(var(--push,1)); transition:transform 420ms ease-out }
-        .arrival-frame img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:66% center }
-        .arrival-car { transform:var(--near, none); transition:transform 420ms ease-out }
-        @media (orientation:portrait) { .arrival-mobile .arrival-car { display:none } .arrival-mobile img { object-position:center } }
-        @media (prefers-reduced-motion:reduce) { .arrival-frame, .arrival-car { transition:none; transform:none } }
+        .arrival-scene { container-type: size }
+        .arrival-frame {
+          position: absolute;
+          inset: 0;
+          transform: var(--pan, translateZ(0)) scale(var(--push, 1));
+          transition: transform 420ms ease-out;
+        }
+        /* Both layers use the same 16:9 crop so the car stays aligned. */
+        .arrival-canvas {
+          position: absolute;
+          width: max(100cqw, 177.7778cqh);
+          height: max(100cqh, 56.25cqw);
+          left: 76%;
+          top: 50%;
+          transform: translate(-76%, -50%);
+        }
+        .arrival-canvas img {
+          position: absolute;
+          inset: 0;
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+        }
+        .arrival-foreground {
+          position: absolute;
+          inset: 0;
+          transform: var(--near, none);
+          transition: transform 420ms ease-out;
+        }
+        /* Limit the composited foreground to the vehicle area. */
+        .arrival-foreground img { clip-path: inset(40% 4% 14% 34%) }
+        .arrival-shadow {
+          position: absolute;
+          left: 36%;
+          top: 69%;
+          width: 54%;
+          height: 12%;
+          transform: rotate(-7deg);
+          background: radial-gradient(ellipse at center, rgb(1 3 5 / 76%) 15%, rgb(1 3 5 / 52%) 45%, transparent 74%);
+          filter: blur(4px);
+        }
+        .arrival-shadow::before, .arrival-shadow::after {
+          content: '';
+          position: absolute;
+          width: 15%;
+          height: 28%;
+          background: radial-gradient(ellipse, rgb(0 0 0 / 82%), transparent 72%);
+        }
+        .arrival-shadow::before { left: 38%; top: 88% }
+        .arrival-shadow::after { right: 0; top: 80% }
+        @media (max-aspect-ratio: 4/3) {
+          .arrival-foreground { display: none }
+        }
+        @media (orientation: portrait) {
+          .arrival-canvas.has-mobile-image { inset: 0; width: 100%; height: 100%; transform: none }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .arrival-frame, .arrival-foreground { transition: none; transform: none }
+        }
       `}</style>
-      <div className={image('A04') ? 'arrival-frame arrival-mobile' : 'arrival-frame'}>
-        <picture>
-          {image('A04') && <source media="(orientation:portrait)" srcSet={image('A04')} />}
-          <img src={desktop} alt="" fetchPriority="high" />
-        </picture>
-        {layered && <img className="arrival-car" src={image('A03')} alt="" />}
+      <div className="arrival-frame">
+        <div className={mobile ? 'arrival-canvas has-mobile-image' : 'arrival-canvas'}>
+          <picture>
+            {mobile && <source media="(orientation: portrait)" srcSet={mobile} />}
+            {layered && <source media="(aspect-ratio > 4/3)" srcSet={hotel} />}
+            <img src={master} alt="" fetchPriority="high" />
+          </picture>
+          {layered && (
+            <div className="arrival-foreground">
+              <div className="arrival-shadow" />
+              <img src={car} alt="" />
+            </div>
+          )}
+        </div>
       </div>
       <div className="hero-backdrop-overlay" />
     </div>
