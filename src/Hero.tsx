@@ -64,9 +64,10 @@ function Arrival({ reduced }: { reduced: boolean }) {
           position: absolute;
           width: max(100cqw, 177.7778cqh);
           height: max(100cqh, 56.25cqw);
-          left: 76%;
+          --arrival-anchor: 82%;
+          left: var(--arrival-anchor);
           top: 50%;
-          transform: translate(-76%, -50%);
+          transform: translate(calc(-1 * var(--arrival-anchor)), -50%);
         }
         .arrival-canvas img {
           position: absolute;
@@ -104,6 +105,7 @@ function Arrival({ reduced }: { reduced: boolean }) {
         .arrival-shadow::after { right: 0; top: 80% }
         @media (max-aspect-ratio: 4/3) {
           .arrival-foreground { display: none }
+          .arrival-canvas { --arrival-anchor: 76% }
         }
         @media (orientation: portrait) {
           .arrival-canvas.has-mobile-image { inset: 0; width: 100%; height: 100%; transform: none }
