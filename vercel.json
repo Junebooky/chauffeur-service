@@ -79,6 +79,7 @@
   ],
   "git": {
     "deploymentEnabled": {
+      "feature/3d-experience": false,
       "feature/seo-production-fixes": false,
       "feature/seo-release-ready": false,
       "feature/seo-integration": false,
